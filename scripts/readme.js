@@ -334,7 +334,14 @@ module.exports = function generateReadme({ write = true, documents = false } = {
     let output = template.replace(/\{\{([A-Z_]+)\}\}/g, (_, key) => {
       if (!(key in replacements)) throw new Error('Unknown documentation placeholder: ' + key);
       return name === 'README' && key === 'API_SUMMARY'
-        ? replacements[key].replace(/\]\(#/g, '](docs/API.md#')
+        ? summary
+            .map((line, index) => {
+              if (index === 0) return line;
+              const heading = /^\*\*([^*]+)\*\*$/.exec(line);
+              return heading ? '### ' + heading[1] : line.replace(/\]\(#/g, '](docs/API.md#');
+            })
+            .join('\n')
+            .trimEnd()
         : replacements[key];
     });
     const toc = [...output.matchAll(/^(#{2,3}) (.+)$/gm)]

@@ -184,9 +184,9 @@ A truthy predicate result applies the conversion; a falsy result returns the ori
 
 See the **[full API documentation](docs/API.md)** for parameters, return values, errors and examples.
 
-[Primitive](docs/API.md#primitive) · [Utility](docs/API.md#utility) · [Number](docs/API.md#number) · [Object](docs/API.md#object) · [Array](docs/API.md#array) · [Collection](docs/API.md#collection) · [DOM](docs/API.md#dom) · [Binary](docs/API.md#binary) · [Conversion](docs/API.md#conversion)
+[Primitive](#primitive) · [Utility](#utility) · [Number](#number) · [Object](#object) · [Array](#array) · [Collection](#collection) · [DOM](#dom) · [Binary](#binary) · [Conversion](#conversion)
 
-**Primitive**
+### Primitive
 
 | API | Description | Returns |
 | --- | --- | --- |
@@ -199,7 +199,7 @@ See the **[full API documentation](docs/API.md)** for parameters, return values,
 | [`isBigInt(value)`](docs/API.md#isbigintvalue) | Checks whether a value is a primitive bigint. | **`boolean`**<br><br>`true` if the value is a primitive bigint; otherwise `false`. |
 | [`isPrimitive(value)`](docs/API.md#isprimitivevalue) | Checks whether a value is a primitive rather than an object or function. | **`boolean`**<br><br>`true` if the value is a primitive, including `null` or `undefined`; otherwise `false`. |
 
-**Utility**
+### Utility
 
 | API | Description | Returns |
 | --- | --- | --- |
@@ -211,7 +211,7 @@ See the **[full API documentation](docs/API.md)** for parameters, return values,
 | [`isFalsy(value)`](docs/API.md#isfalsyvalue) | Checks whether JavaScript treats a value as `false` in a condition. | **`boolean`**<br><br>`true` if the value is falsy under JavaScript boolean coercion; otherwise `false`. |
 | [`isJson(value)`](docs/API.md#isjsonvalue) | Checks whether primitive or boxed string text is valid JSON. | **`boolean`**<br><br>`true` if the value is primitive or boxed string text that parses as JSON; otherwise `false`. |
 
-**Number**
+### Number
 
 | API | Description | Returns |
 | --- | --- | --- |
@@ -223,7 +223,7 @@ See the **[full API documentation](docs/API.md)** for parameters, return values,
 | [`isNaN(value)`](docs/API.md#isnanvalue) | Checks whether a primitive or boxed number is `NaN`. | **`boolean`**<br><br>`true` if the value is primitive or boxed `NaN`; otherwise `false`. |
 | [`isNumeric(value)`](docs/API.md#isnumericvalue) | Checks whether a value is a finite number, a bigint, or non-blank numeric text. | **`boolean`**<br><br>`true` if the value is a finite primitive or boxed number, a primitive bigint, or non-blank string text converting to a finite number; otherwise `false`. |
 
-**Object**
+### Object
 
 | API | Description | Returns |
 | --- | --- | --- |
@@ -242,7 +242,7 @@ See the **[full API documentation](docs/API.md)** for parameters, return values,
 | [`isPromiseLike(value)`](docs/API.md#ispromiselikevalue) | Checks whether a value is an object or function with a callable `then` method. | **`boolean`**<br><br>`true` if the value is a non-null object or function with a callable `then` method; otherwise `false`. |
 | [`isError(value)`](docs/API.md#iserrorvalue) | Checks whether a value is recognised as an error by the available native check or fallback. | **`boolean`**<br><br>`true` if the captured native error check, or its conservative fallback, recognises the value as an error; otherwise `false`. |
 
-**Array**
+### Array
 
 | API | Description | Returns |
 | --- | --- | --- |
@@ -252,7 +252,7 @@ See the **[full API documentation](docs/API.md)** for parameters, return values,
 | [`isArrayLikeOf(value, matcher)`](docs/API.md#isarraylikeofvalue-matcher) | Checks whether an array-like value contains only items matching a type-name string or predicate. | **`boolean`**<br><br>`true` if the value is array-like and every indexed value matches the matcher, including an empty input; otherwise `false`. |
 | [`isPair(value)`](docs/API.md#ispairvalue) | Checks whether a value is an array of length two. | **`boolean`**<br><br>`true` if the value is an array of length `2`; otherwise `false`. |
 
-**Collection**
+### Collection
 
 | API | Description | Returns |
 | --- | --- | --- |
@@ -263,7 +263,7 @@ See the **[full API documentation](docs/API.md)** for parameters, return values,
 | [`isWeakMap(value)`](docs/API.md#isweakmapvalue) | Checks whether a value is a `WeakMap`. | **`boolean`**<br><br>`true` if the value is a `WeakMap`; otherwise `false`. |
 | [`isWeakSet(value)`](docs/API.md#isweaksetvalue) | Checks whether a value is a `WeakSet`. | **`boolean`**<br><br>`true` if the value is a `WeakSet`; otherwise `false`. |
 
-**DOM**
+### DOM
 
 | API | Description | Returns |
 | --- | --- | --- |
@@ -271,7 +271,7 @@ See the **[full API documentation](docs/API.md)** for parameters, return values,
 | [`isElement(value)`](docs/API.md#iselementvalue) | Checks whether a value is an instance of the local DOM `Element` constructor. | **`boolean`**<br><br>`true` if a local `Element` constructor is available and the value passes its instance check; otherwise `false`. |
 | [`isDocumentFragment(value)`](docs/API.md#isdocumentfragmentvalue) | Checks whether a value is an instance of the local DOM `DocumentFragment` constructor. | **`boolean`**<br><br>`true` if a local `DocumentFragment` constructor is available and the value passes its instance check; otherwise `false`. |
 
-**Binary**
+### Binary
 
 | API | Description | Returns |
 | --- | --- | --- |
@@ -281,7 +281,7 @@ See the **[full API documentation](docs/API.md)** for parameters, return values,
 | [`isTypedArray(value)`](docs/API.md#istypedarrayvalue) | Checks whether a value is a native typed array, including a Node.js `Buffer`. | **`boolean`**<br><br>`true` if the value is a native typed array, including a Node.js `Buffer`; otherwise `false`. |
 | [`isDataView(value)`](docs/API.md#isdataviewvalue) | Checks whether a value is a `DataView`. | **`boolean`**<br><br>`true` if the value is a `DataView`; otherwise `false`. |
 
-**Conversion**
+### Conversion
 
 | API | Description | Returns |
 | --- | --- | --- |

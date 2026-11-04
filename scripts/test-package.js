@@ -222,6 +222,7 @@ async function main() {
       consumer
     );
     const installed = path.join(consumer, 'node_modules', 'go-types');
+    require('./lib/check-library-readme.cjs').checkPackage(installed);
     const pkg = JSON.parse(fs.readFileSync(path.join(installed, 'package.json'), 'utf8'));
     const declaredTargets = verifyFiles(installed, pkg, sourceOnly);
     const files = filesIn(installed);

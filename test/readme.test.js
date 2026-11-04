@@ -114,7 +114,8 @@ test('README API summary links every public function to its signature with retur
     assert.ok(meaning.trim().length > 0, name + ' return meaning');
     assert.equal(signature, undefined, name + ' is not a function factory');
   }
-  assert.match(summary, /\[DOM\]\(docs\/API\.md#dom\)/);
+  assert.match(summary, /\[DOM\]\(#dom\)/);
+  assert.match(summary, /^### DOM$/m);
 });
 
 test('API reference documents every public function, including all conversions', () => {

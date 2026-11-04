@@ -7,6 +7,10 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 
+test('repository follows the shared documentation conventions', () => {
+  require('./lib/check-library-readme.cjs').checkRepository(root);
+});
+
 function fixture(t) {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'library-docs-test-'));
   t.after(() => fs.rmSync(temp, { recursive: true, force: true }));
