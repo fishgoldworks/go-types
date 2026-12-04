@@ -50,10 +50,13 @@ type PlainObjectProperties<T> = string extends keyof T
   ? UnknownPlainObject
   : { -readonly [Key in keyof T]?: Key extends PlainObjectPrototypeKey ? unknown : T[Key] };
 
+type UnsupportedConversionObject =
+  Function | ((...args: never[]) => unknown) | Date | RegExp | Number | Boolean | String | Symbol | BoxedBigInt;
+
 /** Structural input checks cannot prove plainness or property enumerability. */
 type PlainObjectInput<T> = T extends string
   ? never
-  : T extends ((...args: never[]) => unknown) | Date | RegExp | Number | Boolean | String | Symbol | BoxedBigInt
+  : T extends UnsupportedConversionObject
     ? never
     : T extends Iterable<unknown>
       ? T extends Iterable<readonly [string | symbol, unknown]>
@@ -68,7 +71,7 @@ type CollectionSourceInput<T> = unknown extends T
   ? T
   : T extends string
     ? T
-    : T extends ((...args: never[]) => unknown) | Date | RegExp | Number | Boolean | String | Symbol | BoxedBigInt
+    : T extends UnsupportedConversionObject
       ? never
       : T extends object
         ? T
@@ -920,8 +923,8 @@ declare namespace Types {
    * proxy and iterator errors propagate without replacement.
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#toplainobjectvalue
    */
-  function toPlainObject<Key extends string | symbol, Value>(
-    value: Iterable<readonly [Key, Value]>
+  function toPlainObject<Key extends string | symbol, Value, Input = unknown>(
+    value: Iterable<readonly [Key, Value]> & Input & (Input extends UnsupportedConversionObject ? never : unknown)
   ): PlainObjectProperties<Record<Key, Value>>;
   /**
    * Creates a plain object from key/value pairs, or makes a shallow copy of an existing plain

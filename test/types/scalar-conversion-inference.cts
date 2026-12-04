@@ -64,6 +64,17 @@ toPlainObject(() => 1);
 toPlainObject(new Map([[1, 'a']]));
 // @ts-expect-error malformed pairs are unsupported.
 toPlainObject([['a', 1, 2]] as const);
+declare const broadFunction: Function;
+// @ts-expect-error the built-in Function type is not a plain object source.
+toPlainObject(broadFunction);
+const callableEntries = Object.assign(broadFunction, {
+  *[Symbol.iterator]() {
+    yield ['a', 1] as const;
+  }
+});
+
+// @ts-expect-error an entry iterator does not make a function a valid source.
+toPlainObject(callableEntries);
 // @ts-expect-error ordinary arrays are unsupported.
 toPlainObject([1, 2]);
 // @ts-expect-error missing pair values are unsupported.

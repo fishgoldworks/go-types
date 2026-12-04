@@ -92,6 +92,13 @@ toArray(new String('abc'));
 // @ts-expect-error boxed numbers are not accepted as collection sources.
 toSet(new Number(1));
 // @ts-expect-error Dates are not collection sources.
+declare const broadFunction: Function;
+// @ts-expect-error the built-in Function type still describes an unsupported source.
+toArray(broadFunction);
+// @ts-expect-error the built-in Function type is not a set source.
+toSet(broadFunction);
+// @ts-expect-error the built-in Function type is not a map source.
+toMap(broadFunction);
 toSet(new Date());
 // @ts-expect-error RegExps are not collection sources.
 toMap(/test/);
