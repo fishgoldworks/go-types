@@ -174,11 +174,13 @@ function parameterTable(item) {
     showDefault ? '| Parameter | Type | Default | Description |' : '| Parameter | Type | Description |',
     showDefault ? '| --- | --- | --- | --- |' : '| --- | --- | --- |'
   ];
+
   for (const parameter of entries) {
     const type =
       parameter.type === 'TypeMatcher'
         ? '[`TypeMatcher`](#type-specifications)'
         : '`' + parameter.type.replace(/\|/g, '\\|') + '`';
+
     table.push(
       '| `' +
         parameter.name +
@@ -191,21 +193,27 @@ function parameterTable(item) {
         ' |'
     );
   }
+
   return table.join('\n');
 }
+
 function returns(item) {
   return '**Returns:** `' + returnType(item) + '` — ' + item.summaryReturn;
 }
+
 function formatReference(code, minimum = 32) {
   const lines = code.split('\n');
   const parts = lines.map((line) => line.match(/^(.*?)\s+\/\/ => (.+)$/));
   const column = Math.ceil(Math.max(minimum, ...parts.filter(Boolean).map((match) => match[1].length + 3)) / 2) * 2;
+
   return lines
     .map((line, index) => (parts[index] ? parts[index][1].padEnd(column - 1) + '// => ' + parts[index][2] : line))
     .join('\n');
 }
+
 module.exports = function generateReadme({ write = true, documents = false } = {}) {
   const allNames = categories.flatMap(([, members]) => members);
+
   if (
     allNames.length !== names.length ||
     new Set(allNames).size !== allNames.length ||
@@ -213,10 +221,13 @@ module.exports = function generateReadme({ write = true, documents = false } = {
   ) {
     throw new Error('README categories must contain every public export exactly once.');
   }
+
   const byName = new Map(api.map((item) => [item.name, item]));
+
   if (allNames.some((name) => !byName.has(name))) throw new Error('Missing API metadata for README.');
   const summary = [categories.map(([name]) => `[${name}](#${name.toLowerCase().replace(/ /g, '-')})`).join(' · '), ''];
   const documentation = [];
+
   for (const [category, members] of categories) {
     summary.push('**' + category + '**', '', '| API | Description | Returns |', '| --- | --- | --- |');
     documentation.push('## ' + category, '');
@@ -234,9 +245,11 @@ module.exports = function generateReadme({ write = true, documents = false } = {
     for (const [index, name] of members.entries()) {
       if (index > 0) documentation.push('---', '');
       const item = byName.get(name);
+
       if (!item.summaryReturn) throw new Error('Missing summary return description: ' + name);
       const type = returnType(item).replace(/\|/g, '\\|');
       const label = '**`' + type + '`**';
+
       summary.push(
         `| [\`${signature(item)}\`](#${anchor(item)}) | ${item.summary} | ${label}<br><br>${item.summaryReturn} |`
       );
@@ -288,6 +301,7 @@ module.exports = function generateReadme({ write = true, documents = false } = {
               .map((line) => (line.match(/^(.*?)\s+\/\/ => /)?.[1].length || 0) + 3)
           ) / 2
         ) * 2;
+
       documentation.push('```javascript\n' + formatReference(code, minimum) + '\n```', '');
       if (Object.hasOwn(referenceExamples, name) || Object.hasOwn(readableExamples, name)) {
         documentation.push(
@@ -297,6 +311,7 @@ module.exports = function generateReadme({ write = true, documents = false } = {
           ''
         );
       }
+
       if (item.notes)
         documentation.push(
           '**Notes**',
@@ -310,8 +325,10 @@ module.exports = function generateReadme({ write = true, documents = false } = {
           ''
         );
     }
+
     summary.push('');
   }
+
   summary.push(
     '`T` is the input type. `ArrayElement<T>[]` preserves inferred iterable elements and record values, with conservative array-like inference, `ConvertedMap<T>` and `ConvertedSet<T>` preserve inferred collection types, and `ConvertedPlainObject<T>` describes fresh plain objects with optional inferred properties and unknown JSON values. Checks return boolean values, with narrowing available only where described under [TypeScript](#typescript).',
     ''
@@ -326,6 +343,7 @@ module.exports = function generateReadme({ write = true, documents = false } = {
     TOC: '{{TOC}}'
   };
   const outputs = {};
+
   for (const [name, destination] of [
     ['README', 'README.md'],
     ['API', 'docs/API.md']
@@ -333,11 +351,16 @@ module.exports = function generateReadme({ write = true, documents = false } = {
     const template = fs.readFileSync(path.join(__dirname, name + '.template.md'), 'utf8');
     let output = template.replace(/\{\{([A-Z_]+)\}\}/g, (_, key) => {
       if (!(key in replacements)) throw new Error('Unknown documentation placeholder: ' + key);
+
       return name === 'README' && key === 'API_SUMMARY'
         ? summary
             .map((line, index) => {
-              if (index === 0) return line;
+              if (index === 0) {
+                return line;
+              }
+
               const heading = /^\*\*([^*]+)\*\*$/.exec(line);
+
               return heading ? '### ' + heading[1] : line.replace(/\]\(#/g, '](docs/API.md#');
             })
             .join('\n')
@@ -352,10 +375,13 @@ module.exports = function generateReadme({ write = true, documents = false } = {
         return (level === '###' ? '  ' : '') + '- [' + title + '](#' + title.toLowerCase().replace(/ /g, '-') + ')';
       })
       .join('\n');
+
     output = output.replace('{{TOC}}', toc);
     outputs[destination] = output;
     if (write) fs.writeFileSync(path.join(root, destination), output);
   }
+
   return documents ? outputs : outputs['README.md'];
 };
+
 if (require.main === module) module.exports();

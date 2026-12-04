@@ -1,9 +1,11 @@
 'use strict';
+
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
+
 function inHost(body) {
   const result = spawnSync(
     process.execPath,
@@ -14,13 +16,16 @@ function inHost(body) {
       timeout: 10000
     }
   );
+
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stdout + result.stderr);
 }
+
 test('missing BigInt does not prevent importing the API or using unrelated functions', () =>
   inHost(() => {
     delete globalThis.BigInt;
     const T = require('./index.js');
+
     assert.deepEqual(Object.keys(T).sort(), require('./scripts/exports.json').slice().sort());
     assert.equal(T.toJson({ a: 1 }), '{"a":1}');
     assert.equal(T.toNumber('42'), 42);
@@ -32,8 +37,10 @@ test('missing BigInt does not prevent importing the API or using unrelated funct
     };
     const unsupported = (error) =>
       error instanceof TypeError && error.message === 'Native BigInt conversion is unavailable in this runtime.';
+
     assert.throws(() => T.toBigInt(value), unsupported);
   }));
+
 test('collection predicates work without optional array flatMap', () =>
   inHost(() => {
     Array.prototype.flatMap = undefined;
@@ -41,18 +48,23 @@ test('collection predicates work without optional array flatMap', () =>
     const calls = [];
     const predicate = (value) => {
       calls.push(value);
+
       return typeof value === 'number' || value === null;
     };
+
     assert.equal(T.isArrayOf([1, null], predicate), true);
     assert.deepEqual(calls, [1, null]);
     assert.equal(T.isArrayOf([false], predicate), false);
   }));
+
 test('missing async-iterator symbol never reads the string undefined property', () =>
   inHost(() => {
     const NativeSymbol = Symbol;
+
     function LegacySymbol(value) {
       return NativeSymbol(value);
     }
+
     Object.setPrototypeOf(LegacySymbol, NativeSymbol);
     LegacySymbol.prototype = NativeSymbol.prototype;
     Object.defineProperty(LegacySymbol, 'asyncIterator', { value: undefined });
@@ -63,6 +75,7 @@ test('missing async-iterator symbol never reads the string undefined property', 
         throw Error('unrelated getter');
       }
     });
+
     assert.equal(T.isAsyncIterable(value), false);
     assert.equal(T.isEmpty(value), true);
     assert.equal(T.isBlank(value), true);

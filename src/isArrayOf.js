@@ -1,6 +1,7 @@
 const isArray = require('./isArray');
 const isValidArrayLength = require('./util/isValidArrayLength');
 const compileTypeMatcher = require('./util/compileTypeMatcher');
+
 /**
  * Checks whether a value is an array whose items match a type-name string or predicate.
  *
@@ -23,10 +24,23 @@ const compileTypeMatcher = require('./util/compileTypeMatcher');
  */
 function isArrayOf(value, matcher) {
   const check = compileTypeMatcher(matcher);
-  if (!isArray(value)) return false;
+
+  if (!isArray(value)) {
+    return false;
+  }
+
   const length = value.length;
-  if (!isValidArrayLength(length)) return false;
-  for (let index = 0; index < length; index++) if (!check(value[index])) return false;
+
+  if (!isValidArrayLength(length)) {
+    return false;
+  }
+
+  for (let index = 0; index < length; index++)
+    if (!check(value[index])) {
+      return false;
+    }
+
   return true;
 }
+
 module.exports = isArrayOf;

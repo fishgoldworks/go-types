@@ -1,4 +1,5 @@
 'use strict';
+
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -13,7 +14,8 @@ const { packageRoot: destination, consumerFiles } = require('./package-layout');
 const banner = `(function (root, factory) {
     if (typeof module === 'object' && module.exports) module.exports = factory();
     else if (typeof define === 'function' && define.amd) define([], factory);
-    else root.Types = factory();
+    else if (typeof exports === 'object' && exports !== null) exports.goTypes = factory();
+    else root.goTypes = factory();
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
     var module = {exports: {}};
     var exports = module.exports;`;
@@ -31,6 +33,7 @@ async function bundle(packageDirectory, temporary, notice) {
     logLevel: 'info',
     banner: { js: notice }
   };
+
   await esbuild.build({
     ...common,
     entryPoints: ['index.js'],
@@ -73,6 +76,7 @@ async function minify(temporary, notice) {
       }
     }
   );
+
   assert.equal(typeof minified.code, 'string');
   assert.equal(typeof minified.map, 'string');
   await fs.writeFile(path.join(temporary, 'go-types.min.js'), minified.code + '\n');
@@ -81,11 +85,14 @@ async function minify(temporary, notice) {
 
 async function verifyBundles(temporary) {
   const apis = [];
+
   for (const filename of ['go-types.js', 'go-types.min.js']) {
     const scope = {};
+
     vm.runInNewContext(await fs.readFile(path.join(temporary, filename), 'utf8'), scope);
-    apis.push(scope.Types);
+    apis.push(scope.goTypes);
   }
+
   apis.push((await import(pathToFileURL(path.join(temporary, 'go-types.mjs')).href)).default);
   for (const api of apis) {
     assert.deepEqual(Object.keys(api).sort(), [...names].sort());
@@ -100,12 +107,14 @@ async function verifyBundles(temporary) {
 async function replaceDistribution(temporary) {
   const previous = temporary + '-previous';
   let hadPrevious = false;
+
   try {
     await fs.rename(destination, previous);
     hadPrevious = true;
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
   }
+
   try {
     await fs.rename(temporary, destination);
   } catch (error) {
@@ -120,8 +129,10 @@ async function replaceDistribution(temporary) {
         );
       }
     }
+
     throw error;
   }
+
   if (hadPrevious) await fs.rm(previous, { recursive: true, force: true });
 }
 
@@ -139,19 +150,24 @@ async function copyRuntime(source, target) {
 
 function validateEntries(directory) {
   const metadata = require(path.join(directory, 'package.json'));
+
   function targets(value) {
     if (typeof value === 'string') {
       const resolved = path.resolve(directory, value);
+
       assert.ok(resolved.startsWith(directory + path.sep), 'Package target escapes output: ' + value);
       assert.ok(require('node:fs').existsSync(resolved), 'Missing package target: ' + value);
     } else for (const item of Object.values(value)) targets(item);
   }
+
   targets(metadata.exports);
   targets(metadata.typesVersions);
   const api = require(path.join(directory, 'index.js'));
+
   assert.deepEqual(Object.keys(api).sort(), [...names].sort());
   for (const [alias, route] of Object.entries(metadata.exports)) {
     const target = Array.isArray(route) ? route[0] : route;
+
     if (alias === '.' || !target.require) continue;
     assert.equal(require(path.join(directory, alias.slice(2))), require(path.join(directory, target.require.default)));
   }
@@ -162,16 +178,20 @@ async function main() {
   const temporary = await fs.mkdtemp(path.join(root, '.go-types-build-'));
   let buildError;
   let buildFailed = false;
+
   try {
     const license = (await fs.readFile(path.join(root, 'LICENSE.md'), 'utf8')).replace(/\r\n/g, '\n').trim();
     const notice = `/*! ${pkg.name} v${pkg.version}\n\n${license}\n*/`;
+
     await copyRuntime(path.join(root, 'src'), path.join(temporary, 'src'));
     for (const file of consumerFiles) {
       await fs.mkdir(path.dirname(path.join(temporary, file)), { recursive: true });
       await fs.copyFile(path.join(root, file), path.join(temporary, file));
     }
+
     require('./generate-entries')(temporary);
     const bundles = path.join(temporary, 'dist');
+
     await fs.mkdir(bundles);
     await bundle(temporary, bundles, notice);
     await minify(bundles, notice);
@@ -183,6 +203,7 @@ async function main() {
     buildError = error;
     buildFailed = true;
   }
+
   {
     try {
       await fs.rm(temporary, { recursive: true, force: true });
@@ -196,11 +217,14 @@ async function main() {
             temporary
         );
       }
+
       throw cleanupError;
     }
   }
+
   if (buildFailed) throw buildError;
 }
+
 main().catch((error) => {
   console.error(error);
   process.exitCode = 1;

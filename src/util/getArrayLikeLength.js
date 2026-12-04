@@ -6,7 +6,9 @@ function getArrayLikeLength(value) {
   if (value === null || value === undefined || typeof value === 'function') {
     return undefined;
   }
+
   var length = value.length;
+
   return typeof length === 'number' && length >= 0 && length <= MAX_SAFE_INTEGER && Math.floor(length) === length
     ? length
     : undefined;

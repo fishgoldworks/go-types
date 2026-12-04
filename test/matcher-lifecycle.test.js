@@ -1,4 +1,5 @@
 'use strict';
+
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
@@ -8,7 +9,9 @@ test('bound and foreign predicates run normally without reading instance hooks',
   function check(value) {
     return value === this.wanted;
   }
+
   const bound = check.bind({ wanted: 7 });
+
   Object.defineProperty(bound, Symbol.hasInstance, {
     get() {
       throw Error('instance hook must not be read');
@@ -21,12 +24,14 @@ test('bound and foreign predicates run normally without reading instance hooks',
 
 test('instance checks use explicit predicates without invoking constructor bodies', () => {
   let constructions = 0;
+
   class Account {
     constructor() {
       constructions++;
     }
   }
   const instance = Object.create(Account.prototype);
+
   assert.equal(
     T.isArrayOf([instance], (value) => value instanceof Account),
     true
@@ -42,8 +47,10 @@ test('reentrant collection predicates keep independent traversal state', () => {
   const calls = [];
   const check = (value) => {
     calls.push(value);
+
     return value === 'outer' ? T.isArrayOf(['inner'], check) : value === 'inner';
   };
+
   assert.equal(T.isArrayOf(['outer'], check), true);
   assert.deepEqual(calls, ['outer', 'inner']);
 });
@@ -51,6 +58,7 @@ test('reentrant collection predicates keep independent traversal state', () => {
 test('predicates retain live closure state across independent operations', () => {
   let wanted = 1;
   const check = (value) => value === wanted;
+
   assert.equal(T.isArrayOf([1], check), true);
   wanted = 2;
   assert.equal(T.isArrayOf([1], check), false);
@@ -76,6 +84,7 @@ test('truthy predicate results are accepted without reading then or coercion hoo
       }
     }
   );
+
   assert.equal(
     T.isArrayOf([1], () => value),
     true

@@ -7,17 +7,22 @@ type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ?
 type Expect<T extends true> = T;
 const scalar: Set<string> = ensureSet('read');
 const numbers = ensureSet([1, 2]);
+
 type Numbers = Expect<Equal<typeof numbers, Set<number>>>;
 const readonlyArray: readonly number[] = [1, 2];
 const arrayResult: Set<number> = ensureSet(readonlyArray);
+
 arrayResult.add(3);
 const tuple = [1, 'x'] as const;
 const tupleResult = ensureSet(tuple);
+
 type TupleMembers = Expect<Equal<typeof tupleResult, Set<1 | 'x'>>>;
 const existing = new Set<number>();
 const preserved: Set<number> = ensureSet(existing);
+
 declare const readonlySet: ReadonlySet<number>;
 const readonlyResult = ensureSet(readonlySet);
+
 type ReadonlyMembers = Expect<Equal<typeof readonlyResult, ReadonlySet<number>>>;
 // @ts-expect-error Preserving a readonly Set does not provide a mutable copy.
 readonlyResult.add(3);
@@ -28,6 +33,7 @@ const nullMember: Set<null> = ensureSet(null);
 const undefinedMember: Set<undefined> = ensureSet(undefined);
 const empty: Set<unknown> = ensureSet();
 const typedEmpty: Set<number> = ensureSet<number>();
+
 typedEmpty.add(1);
 // @ts-expect-error The typed empty Set keeps its member type.
 typedEmpty.add('x');
@@ -37,13 +43,16 @@ ensureSet<number>(undefined);
 ensureSet(1, 2);
 declare const mixed: number | readonly number[] | ReadonlySet<number>;
 const mixedResult = ensureSet(mixed);
+
 type Mixed = Expect<Equal<typeof mixedResult, Set<number> | ReadonlySet<number>>>;
 declare const opaque: object;
 const opaqueResult: ReadonlySet<unknown> = ensureSet(opaque);
+
 // @ts-expect-error An object-typed input can preserve readonly Sets.
 opaqueResult.add(1);
 declare const unknownInput: unknown;
 const unknownResult: ReadonlySet<unknown> = ensureSet(unknownInput);
+
 class NamedSet extends Set<number> {
   label = 'members';
 }
@@ -52,6 +61,7 @@ const subclassResult = ensureSet(new NamedSet());
 const label: string = subclassResult.label;
 const mapped: Set<number>[] = [1, 2].map((value) => ensureSet(value));
 const directMapped: ReadonlySet<unknown>[] = [1, 2].map(ensureSet);
+
 // @ts-expect-error No conditional counterpart is public.
 Types.ensureSetIf(1, true);
 // @ts-expect-error No Map normaliser is public.

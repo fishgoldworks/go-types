@@ -20,6 +20,7 @@ const nativeBigInt = typeof BigInt === 'function' ? BigInt : undefined;
  */
 function toBigInt(value) {
   if (!nativeBigInt) throw new TypeError('Native BigInt conversion is unavailable in this runtime.');
+
   return nativeBigInt(value);
 }
 

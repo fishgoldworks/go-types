@@ -2,12 +2,13 @@
   "name": "go-types",
   "version": "2.0.0",
   "private": true,
-  "description": "Type-checking and conversion utilities for JavaScript",
+  "description": "Check JavaScript value types, validate collection contents and convert values.",
   "license": "MIT",
-  "author": "Michael Ko",
-  "email": "koyote130708@gmail.com",
+  "author": {
+    "name": "fishgoldworks",
+    "url": "https://github.com/fishgoldworks"
+  },
   "keywords": [
-    "type checking",
     "type-checking",
     "types",
     "primitives",
@@ -30,40 +31,45 @@
     "pack:package": "node scripts/pack-package.js",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix --max-warnings 0",
-    "format": "prettier . --write",
+    "format": "node scripts/format.mjs",
     "format:check": "prettier . --check",
     "test": "node scripts/test.js",
-    "test:docs": "node scripts/docs.js --check && node --test scripts/test-docs.js",
+    "test:docs": "node scripts/docs.js --check && node --test test/docs/*.test.js",
     "test:types": "node scripts/test-types.js",
-    "test:build": "node --test scripts/test-build.js scripts/test-package-workflow.js",
+    "test:build": "node --test test/build.test.js",
+    "test:tooling": "node --test test/tooling/*.test.{js,mjs}",
     "test:artifacts": "node scripts/test-artifacts.js",
     "test:tree-shaking": "node scripts/test-tree-shaking.js",
     "test:package": "node scripts/test-package.js",
+    "test:release": "node --test test/package/*.test.js",
     "test:browser": "node scripts/test-browser.js",
-    "coverage": "npm test -- --experimental-test-coverage --test-coverage-include=\"src/**\" --test-coverage-exclude=\"**/temp/**\" --test-coverage-exclude=\"**/.tmp/**\" --test-coverage-lines=100",
-    "verify": "npm run lint && npm run format:check && node scripts/verify.js",
-    "verify:all": "npm run lint && npm run format:check && node scripts/verify.js --all",
+    "coverage": "npm test -- --coverage",
+    "verify": "node scripts/verify.js",
+    "verify:all": "node scripts/verify.js --all",
     "benchmark": "node scripts/benchmark.js",
     "benchmark:compare": "node scripts/benchmark-compare.js",
     "benchmark:hot-paths": "node scripts/benchmark-hot-paths.js",
     "benchmark:matcher-scaling": "node scripts/benchmark-matcher-scaling.js",
     "benchmark:native-exceptions": "node scripts/benchmark-native-exceptions.js",
     "benchmark:numeric-paths": "node scripts/benchmark-numeric-paths.js",
-    "prepack": "node scripts/reject-root-package.js",
-    "prepublishOnly": "node scripts/reject-root-package.js"
+    "prepack": "node scripts/root-package-guard.js",
+    "prepublishOnly": "node scripts/root-package-guard.js"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@stylistic/eslint-plugin": "5.10.0",
     "esbuild": "0.28.1",
     "eslint": "10.11.0",
+    "eslint-plugin-jsdoc": "63.3.3",
     "globals": "16.5.0",
     "playwright": "1.57.0",
     "prettier": "3.9.6",
-    "terser": "5.51.2",
+    "terser": "5.51.3",
     "typescript": "5.8.3",
     "typescript-eslint": "8.70.1"
   },
   "overrides": {
-    "minimatch@<11.0.1": "11.0.4"
+    "cross-spawn@>=7.0.0 <7.1.0": "7.1.0",
+    "minimatch@<11.0.8": "11.0.8"
   }
 }

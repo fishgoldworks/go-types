@@ -1,6 +1,7 @@
 const isMap = require('./isMap');
 const compileTypeMatcher = require('./util/compileTypeMatcher');
 const entries = typeof Map === 'function' ? Map.prototype.entries : undefined;
+
 /**
  * Checks whether a value is a native Map whose keys and values match their type-name strings or
  * predicates.
@@ -27,12 +28,20 @@ const entries = typeof Map === 'function' ? Map.prototype.entries : undefined;
 function isMapOf(value, keyMatcher, valueMatcher) {
   const checkKey = compileTypeMatcher(keyMatcher);
   const checkValue = compileTypeMatcher(valueMatcher);
-  if (!isMap(value)) return false;
+
+  if (!isMap(value)) {
+    return false;
+  }
+
   if (typeof entries !== 'function') throw new TypeError('Native Map iteration is unavailable in this runtime.');
   // Native Map iteration is live. Predicates must not mutate the collection.
   for (const entry of entries.call(value)) {
-    if (!checkKey(entry[0]) || !checkValue(entry[1])) return false;
+    if (!checkKey(entry[0]) || !checkValue(entry[1])) {
+      return false;
+    }
   }
+
   return true;
 }
+
 module.exports = isMapOf;

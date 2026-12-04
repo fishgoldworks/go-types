@@ -1,6 +1,7 @@
 const isSet = require('./isSet');
 const compileTypeMatcher = require('./util/compileTypeMatcher');
 const values = typeof Set === 'function' ? Set.prototype.values : undefined;
+
 /**
  * Checks whether a value is a native Set whose items match a type-name string or predicate.
  *
@@ -25,10 +26,19 @@ const values = typeof Set === 'function' ? Set.prototype.values : undefined;
  */
 function isSetOf(value, matcher) {
   const check = compileTypeMatcher(matcher);
-  if (!isSet(value)) return false;
+
+  if (!isSet(value)) {
+    return false;
+  }
+
   if (typeof values !== 'function') throw new TypeError('Native Set iteration is unavailable in this runtime.');
   // Native Set iteration is live. Predicates must not mutate the collection.
-  for (const item of values.call(value)) if (!check(item)) return false;
+  for (const item of values.call(value))
+    if (!check(item)) {
+      return false;
+    }
+
   return true;
 }
+
 module.exports = isSetOf;

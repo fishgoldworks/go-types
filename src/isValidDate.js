@@ -16,7 +16,9 @@ function isValidDate(value) {
   if (!isDate(value)) {
     return false;
   }
+
   var time = getTime.call(value);
+
   return time === time;
 }
 

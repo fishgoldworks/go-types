@@ -6,19 +6,22 @@ permissions:
   contents: read
 jobs:
   source-and-package:
+    outputs:
+      sha256: ${{ steps.archive.outputs.sha256 }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        node: ['22.16.0', '24']
+        node: ['22.16.0', 'contributor']
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: ${{ matrix.node }}
+          node-version: ${{ matrix.node != 'contributor' && matrix.node || '' }}
+          node-version-file: ${{ matrix.node == 'contributor' && '.nvmrc' || '' }}
           package-manager-cache: false
       - name: Require a reviewed development lockfile
         run: node -e "if (!require('node:fs').existsSync('package-lock.json')) throw Error('Generate and commit package-lock.json with npm install before enabling release CI.');"
@@ -33,12 +36,16 @@ jobs:
             git ls-files --others --exclude-standard
             exit 1
           fi
+      - id: archive
+        name: Record the verified archive digest
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 'contributor'
+        run: node scripts/check-ci-candidate.js --record
       - name: Share the verified release tarball
-        if: matrix.os == 'ubuntu-latest' && matrix.node == '24'
-        uses: actions/upload-artifact@v4
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 'contributor'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: go-types-tarball
-          path: artifacts/*.tgz
+          path: ${{ steps.archive.outputs.archive }}
           if-no-files-found: error
   runtime-consumers:
     needs: source-and-package
@@ -49,43 +56,52 @@ jobs:
         node: ['8.0.0', '13.0.0', '8.17.0', '12.17.0', '14.0.0']
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
       - name: Keep the consumer runtime executable
         run: node -e "require('fs').appendFileSync(process.env.GITHUB_ENV, 'GO_TYPES_RUNTIME_NODE=' + process.execPath + '\n')"
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           package-manager-cache: false
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: go-types-tarball
           path: artifacts
+      - name: Check the producer archive digest
+        env:
+          EXPECTED_CANDIDATE_SHA256: ${{ needs.source-and-package.outputs.sha256 }}
+        run: node scripts/check-ci-candidate.js "$EXPECTED_CANDIDATE_SHA256"
+        shell: bash
       - run: npm run test:package
   browsers:
     needs: source-and-package
     # Match the Linux distribution supported by the pinned Playwright binaries.
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           package-manager-cache: false
       - run: npm ci
       - run: npx playwright install --with-deps chromium firefox webkit
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: go-types-tarball
           path: artifacts
+      - name: Check the producer archive digest
+        env:
+          EXPECTED_CANDIDATE_SHA256: ${{ needs.source-and-package.outputs.sha256 }}
+        run: node scripts/check-ci-candidate.js "$EXPECTED_CANDIDATE_SHA256"
       - run: npm run test:package -- --browser
   typescript:
     needs: source-and-package
@@ -96,18 +112,22 @@ jobs:
       matrix:
         typescript: ['4.5.2', '4.9.5', '5.0.2', '5.8.3']
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '24'
+          node-version-file: .nvmrc
           package-manager-cache: false
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: go-types-tarball
           path: artifacts
+      - name: Check the producer archive digest
+        env:
+          EXPECTED_CANDIDATE_SHA256: ${{ needs.source-and-package.outputs.sha256 }}
+        run: node scripts/check-ci-candidate.js "$EXPECTED_CANDIDATE_SHA256"
       - name: Install the verified candidate and selected compiler
         shell: bash
         run: |

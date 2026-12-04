@@ -1,4 +1,5 @@
 'use strict';
+
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const T = require('..');
@@ -13,6 +14,7 @@ const cases = [
   { values: [1, null], matcher: (value) => value === null || typeof value === 'number', expected: true },
   { values: [1, false], matcher: (value) => value === null || typeof value === 'number', expected: false }
 ];
+
 for (const [index, item] of cases.entries()) {
   test('collection contracts agree for fixed input ' + index, () => {
     assert.equal(T.isArrayOf(item.values, item.matcher), item.expected);

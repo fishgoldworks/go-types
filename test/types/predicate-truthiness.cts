@@ -1,6 +1,8 @@
 import T = require('go-types');
 function expectBoolean(_value: boolean): void {}
+
 function expectType<T>(_value: T): void {}
+
 expectBoolean(T.isArrayOf([1], () => 1));
 expectBoolean(T.isArrayLikeOf({ length: 1 }, () => 'yes'));
 expectBoolean(T.isSetOf(new Set([1]), () => undefined));
@@ -15,6 +17,7 @@ expectBoolean(T.isArrayOf([1], async () => false));
 T.isArrayOf([1], function (value) {
   expectType<undefined>(this);
   const input: unknown = value;
+
   return input;
 });
 // @ts-expect-error Conditional conversions are not public APIs.

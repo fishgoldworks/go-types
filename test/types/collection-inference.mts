@@ -5,7 +5,9 @@ import isArrayLikeOf from 'go-types/isArrayLikeOf';
 function needsReceiver(this: { allowed: boolean }, _value: unknown): boolean {
   return this.allowed;
 }
+
 const bad = needsReceiver;
+
 // @ts-expect-error ESM root collection callbacks receive no object receiver.
 isSetOf(new Set([1]), bad);
 // @ts-expect-error ESM focused imports have the same receiver restriction.

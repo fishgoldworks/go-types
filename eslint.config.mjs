@@ -1,23 +1,20 @@
 import js from '@eslint/js';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
+import { readabilityPlugins, readabilityRules } from './scripts/readability.mjs';
 
 export default [
   {
     ignores: [
       'node_modules/**',
       'package/**',
-      'dist/**',
-      'esm/**',
-      'es/**',
       'coverage/**',
       'artifacts/**',
-      'vendor/**',
       '**/.tmp/**',
       '**/temp/**',
+      'test.js',
+      'test2.js',
       'nbproject/**',
-      '.build-*/**',
-      '.package-*/**',
       '.go-types-build-*/**',
       '**/*.min.js',
       '**/*.map'
@@ -34,6 +31,20 @@ export default [
     rules: {
       ...js.configs.recommended.rules,
       'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none', varsIgnorePattern: '^_' }]
+    }
+  },
+  {
+    files: ['**/*.{js,cjs,mjs,jsx,ts,cts,mts,tsx}'],
+    // Keep the shared checker's copied bytes identical to its canonical owner.
+    ignores: ['scripts/lib/check-library-readme.cjs'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'IfStatement > ReturnStatement',
+          message: 'Use a braced block for a conditional return.'
+        }
+      ]
     }
   },
   { files: ['**/*.mjs'], languageOptions: { sourceType: 'module' } },
@@ -69,6 +80,20 @@ export default [
   },
   {
     files: ['scripts/test-browser.js'],
-    languageOptions: { globals: { Types: 'readonly', runGoTypesBrowserTests: 'readonly' } }
+    languageOptions: { globals: { goTypes: 'readonly', runGoTypesBrowserTests: 'readonly' } }
+  },
+  {
+    name: 'go-types/readability',
+    files: ['**/*.{js,cjs,mjs,jsx,ts,cts,mts,tsx}'],
+    plugins: readabilityPlugins,
+    rules: readabilityRules
+  },
+  // This byte-identical canonical checker has an external owner; retain its correctness checks.
+  {
+    files: ['scripts/lib/check-library-readme.cjs'],
+    rules: {
+      'jsdoc/lines-before-block': 'off',
+      '@stylistic/padding-line-between-statements': 'off'
+    }
   }
 ];

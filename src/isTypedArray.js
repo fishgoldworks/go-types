@@ -8,6 +8,7 @@ const tagDescriptor =
 const lengthDescriptor = typedArrayPrototype && Object.getOwnPropertyDescriptor(typedArrayPrototype, 'length');
 const getTypedArrayTag = tagDescriptor && tagDescriptor.get;
 const getLength = lengthDescriptor && lengthDescriptor.get;
+
 /**
  * Checks whether a value is a native typed array, including a Node.js `Buffer`.
  *
@@ -27,8 +28,11 @@ const getLength = lengthDescriptor && lengthDescriptor.get;
 function isTypedArray(value) {
   // Both intrinsic getters inspect native slots, including detached/out-of-bounds views.
   // The length getter keeps detection usable without Symbol or ArrayBuffer.isView.
-  if (typeof isView === 'function' && typeof getTypedArrayTag === 'function')
+  if (typeof isView === 'function' && typeof getTypedArrayTag === 'function') {
     return isView(value) && typeof getTypedArrayTag.call(value) === 'string';
+  }
+
   return hasNativeBrand(value, getLength);
 }
+
 module.exports = isTypedArray;

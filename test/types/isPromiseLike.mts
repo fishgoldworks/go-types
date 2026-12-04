@@ -7,8 +7,10 @@ export function inspect(value: unknown): boolean {
   if (Types.isPromiseLike(value)) {
     // @ts-expect-error Method presence does not establish the full PromiseLike contract.
     const promise: PromiseLike<unknown> = value;
+
     void promise;
   }
+
   return isPromiseLike(value);
 }
 

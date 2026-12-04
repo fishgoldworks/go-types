@@ -6,6 +6,7 @@ This major update removes `isTypeOf` and `isThenable`, renames `isCyclic` to `is
 
 ### Breaking changes
 
+- Renamed the browser global from `Types` to `goTypes` and the exports-only UMD property from `exports.Types` to `exports.goTypes` in both script bundles.
 - Renamed `isCyclic` to `isCircular`, including function subpaths. `isCircular` now follows Map keys and values and Set members alongside enumerable string-keyed properties. Previously ignored collection cycles can return `true`, and getters reached through their contents can throw.
 - Renamed `isFragment` to `isDocumentFragment`, including function subpaths. The local DOM constructor check is unchanged.
 - Removed `isThenable`; use `isPromiseLike` for the same callable-`then` check. `isPromiseLike` no longer requires or reads `catch`.

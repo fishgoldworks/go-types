@@ -12,6 +12,7 @@ function isObject(value) {
   // Prototype identity is realm-specific and excludes null-prototype
   // dictionaries. Functions remain objects under this library's contract.
   const type = typeof value;
+
   // HTML document.all is an object despite its legacy typeof-undefined behaviour.
   return type === 'object' ? value !== null : type === 'function' || (type === 'undefined' && value !== undefined);
 }

@@ -25,4 +25,5 @@ const checkNativeBrand =
 function isSharedArrayBuffer(value) {
   return checkNativeBrand(value);
 }
+
 module.exports = isSharedArrayBuffer;

@@ -1,11 +1,14 @@
 'use strict';
+
 // This consumer contract intentionally uses only Node 8 syntax and built-ins.
 const assert = require('assert');
 const vm = require('vm');
+
 module.exports = function assertAPI(T, PromiseConstructor) {
   // isPromise intentionally follows the library realm's local constructor.
   const LocalPromise = PromiseConstructor || Promise;
   const checked = new Set();
+
   assert.strictEqual(Object.prototype.hasOwnProperty.call(T, 'createTypeChecker'), false);
   for (const name of [
     'isNonNullish',
@@ -45,34 +48,45 @@ module.exports = function assertAPI(T, PromiseConstructor) {
     checked.add(name);
     assert.strictEqual(T[name].apply(undefined, args), expected, name);
   }
+
   const emptyNormalisation = T.ensureArray();
+
   assert.strictEqual(Array.isArray(emptyNormalisation), true);
   assert.strictEqual(emptyNormalisation.length, 0);
   assert.notStrictEqual(emptyNormalisation, T.ensureArray());
   const normalised = Object.freeze([1, 2]);
+
   result('ensureArray', [normalised], normalised);
   for (const value of [null, undefined, false, '', 1, new Set([1, 2])]) {
     const items = T.ensureArray(value);
+
     assert.strictEqual(items.length, 1);
     assert.strictEqual(items[0], value);
   }
+
   const sparseArray = [];
+
   sparseArray.length = 2;
   assert.strictEqual(T.ensureArray(sparseArray), sparseArray);
   assert.strictEqual(0 in sparseArray, false);
   const existingSet = new Set([1, 2]);
+
   result('ensureSet', [existingSet], existingSet);
   assert.strictEqual(T.ensureSet().size, 0);
   assert.notStrictEqual(T.ensureSet(), T.ensureSet());
   assert.deepStrictEqual(Array.from(T.ensureSet([1, 2, 1])), [1, 2]);
   for (const value of [undefined, null, 'read', false, {}, new Map(), new Uint8Array(2), LocalPromise.resolve(1)]) {
     const output = T.ensureSet(value);
+
     assert.strictEqual(output.size, 1);
     assert.strictEqual(output.has(value), true);
   }
+
   const foreignSet = vm.runInNewContext('new Set([1, 2])');
+
   assert.strictEqual(T.ensureSet(foreignSet), foreignSet);
   const cycle = {};
+
   cycle.self = cycle;
   const data = new ArrayBuffer(8);
   const predicates = [
@@ -123,18 +137,22 @@ module.exports = function assertAPI(T, PromiseConstructor) {
 
     ['isJson', 'null', 'undefined']
   ];
+
   for (const entry of predicates) {
     result(entry[0], [entry[1]], true);
     result(entry[0], [entry[2]], false);
   }
+
   // Protocol detection must not subscribe or inspect optional convenience methods.
   let thenReads = 0;
+
   result(
     'isPromiseLike',
     [
       {
         get then() {
           thenReads++;
+
           return function () {
             throw Error('Do not invoke then');
           };
@@ -155,8 +173,10 @@ module.exports = function assertAPI(T, PromiseConstructor) {
   for (const nullPrototype of [true, false]) {
     for (const accessor of [false, true]) {
       const value = nullPrototype ? Object.create(null) : { temporary: 1 };
+
       delete value.temporary;
       const proto = { edge: value };
+
       Object.setPrototypeOf(value, proto);
       result('isCircular', [value], true);
       let reads = 0;
@@ -164,10 +184,12 @@ module.exports = function assertAPI(T, PromiseConstructor) {
         ? {
             get() {
               reads++;
+
               return value;
             }
           }
         : { value };
+
       Object.defineProperty(value, 'edge', Object.assign(descriptor, { configurable: true, enumerable: false }));
       result('isCircular', [value], false);
       assert.strictEqual(reads, 0, 'A hidden getter must not be invoked');
@@ -176,20 +198,24 @@ module.exports = function assertAPI(T, PromiseConstructor) {
       assert.strictEqual(reads, accessor ? 1 : 0);
     }
   }
+
   const mapCycle = new Map(),
     keyCycle = new Map(),
     setCycle = new Set();
+
   mapCycle.set('self', mapCycle);
   keyCycle.set(keyCycle, 0);
   setCycle.add(setCycle);
   for (const value of [mapCycle, keyCycle, setCycle]) result('isCircular', [value], true);
   const sharedCollectionLeaf = {};
+
   result(
     'isCircular',
     [{ map: new Map([[sharedCollectionLeaf, sharedCollectionLeaf]]), set: new Set([sharedCollectionLeaf]) }],
     false
   );
   const mixedCycle = { members: new Set() };
+
   mixedCycle.members.add({ parent: mixedCycle });
   result('isCircular', [mixedCycle], true);
   for (const name of ['isNode', 'isElement', 'isDocumentFragment']) result(name, [{}], false);
@@ -203,6 +229,7 @@ module.exports = function assertAPI(T, PromiseConstructor) {
       throw Error('unrelated getter');
     }
   });
+
   result('isAsyncIterable', [unrelated], false);
   if (typeof Symbol.asyncIterator === 'symbol') {
     result(
@@ -217,6 +244,7 @@ module.exports = function assertAPI(T, PromiseConstructor) {
       true
     );
   }
+
   for (const pair of [
     ['isArrayOf', [1, 2]],
     ['isArrayLikeOf', { 0: 1, 1: 2, length: 2 }],
@@ -229,6 +257,7 @@ module.exports = function assertAPI(T, PromiseConstructor) {
     );
     result(pair[0], [pair[1], 'boolean'], false);
   }
+
   result('isMapOf', [new Map([['x', 1]]), 'string', 'number'], true);
   result('isMapOf', [new Map([['x', '1']]), 'string', 'number'], false);
   const matcherChecks = [
@@ -238,13 +267,16 @@ module.exports = function assertAPI(T, PromiseConstructor) {
     (matcher) => T.isMapOf(new Map([[1, 1]]), matcher, 'number'),
     (matcher) => T.isMapOf(new Map([[1, 1]]), 'number', matcher)
   ];
+
   for (const check of matcherChecks) {
     let calls = 0;
+
     assert.strictEqual(
       check(function (value) {
         calls++;
         assert.strictEqual(this, undefined);
         assert.strictEqual(arguments.length, 1);
+
         return value === 1;
       }),
       true
@@ -260,12 +292,14 @@ module.exports = function assertAPI(T, PromiseConstructor) {
         (error) => error.name === 'TypeError'
       );
     }
+
     for (const value of [1, 'false', [], {}, new Boolean(false), LocalPromise.resolve(false)]) {
       assert.strictEqual(
         check(() => value),
         true
       );
     }
+
     for (const value of [undefined, null, 0, NaN, ''])
       assert.strictEqual(
         check(() => value),
@@ -279,11 +313,13 @@ module.exports = function assertAPI(T, PromiseConstructor) {
         }
       }
     );
+
     assert.strictEqual(
       check(() => opaque),
       true
     );
     const failure = {};
+
     assert.throws(
       () =>
         check(() => {
@@ -292,6 +328,7 @@ module.exports = function assertAPI(T, PromiseConstructor) {
       (error) => error === failure
     );
   }
+
   assert.throws(
     () => T.isMapOf(new Map(), 'number'),
     (error) => error.name === 'TypeError'
@@ -318,16 +355,19 @@ module.exports = function assertAPI(T, PromiseConstructor) {
   const plainSymbol = Symbol('plain');
   const plainNested = { value: 1 };
   const plainInput = Object.create(null);
+
   plainInput.a = plainNested;
   plainInput[plainSymbol] = 2;
   Object.defineProperty(plainInput, 'hidden', { value: 3 });
   const plain = T.toPlainObject(plainInput);
+
   assert.strictEqual(Object.getPrototypeOf(plain), Object.getPrototypeOf(LocalPromise.prototype));
   assert.notStrictEqual(plain, plainInput);
   assert.strictEqual(plain.a, plainNested);
   assert.strictEqual(plain[plainSymbol], 2);
   assert.strictEqual(Object.prototype.hasOwnProperty.call(plain, 'hidden'), false);
   const special = T.toPlainObject([['__proto__', { injected: true }]]);
+
   assert.strictEqual(Object.getPrototypeOf(special), Object.getPrototypeOf(LocalPromise.prototype));
   assert.strictEqual(special.injected, undefined);
   assert.strictEqual(Object.prototype.hasOwnProperty.call(special, '__proto__'), true);
@@ -357,7 +397,9 @@ module.exports = function assertAPI(T, PromiseConstructor) {
       (error) => error.name === 'TypeError'
     );
   }
+
   let plainClosed = false;
+
   assert.throws(
     () =>
       T.toPlainObject(
@@ -378,11 +420,13 @@ module.exports = function assertAPI(T, PromiseConstructor) {
 
   const collectionSymbol = Symbol('record value');
   const collectionRecord = { a: 1, length: 2, [collectionSymbol]: 3 };
+
   assert.deepStrictEqual(Array.from(T.toArray(collectionRecord)), [1, 2, 3]);
   assert.deepStrictEqual(Array.from(T.toSet(collectionRecord)), [1, 2, 3]);
   assert.strictEqual(T.toMap(collectionRecord).get(collectionSymbol), 3);
   for (const pair of [[], ['a'], ['a', 1, 2], Array(2), { 0: 'a', 1: 1, length: 2 }]) {
     let closed = false;
+
     function* entries() {
       try {
         yield pair;
@@ -390,12 +434,14 @@ module.exports = function assertAPI(T, PromiseConstructor) {
         closed = true;
       }
     }
+
     assert.throws(
       () => T.toMap(entries()),
       (error) => error.name === 'TypeError'
     );
     assert.strictEqual(closed, true);
   }
+
   assert.strictEqual(T.toMap([['a', undefined]]).has('a'), true);
   for (const name of ['toArray', 'toSet', 'toMap'])
     assert.throws(
@@ -407,8 +453,10 @@ module.exports = function assertAPI(T, PromiseConstructor) {
     assert.strictEqual(this[key], value);
     revivedKeys.push(key);
     if (Number(process.versions.node.split('.')[0]) === 8) assert.strictEqual(context, undefined);
+
     return typeof value === 'number' ? value + 1 : value;
   });
+
   assert.strictEqual(revivedJson.a, 2);
   assert.strictEqual(revivedKeys.join(','), 'a,');
   assert.throws(
@@ -448,26 +496,33 @@ module.exports = function assertAPI(T, PromiseConstructor) {
       throw Error('skipped conversion coerced its input');
     }
   };
+
   for (const entry of conversions) {
     const name = entry[0];
+
     checked.add(name);
     assert.strictEqual(entry[2](T[name](entry[1])), entry[3], name);
   }
+
   checked.add('toBigInt');
   if (typeof BigInt === 'function') {
     assert.strictEqual(T.toBigInt('9007199254740993').toString(), '9007199254740993');
   } else {
     const unsupported = (error) =>
       error.name === 'TypeError' && error.message === 'Native BigInt conversion is unavailable in this runtime.';
+
     assert.throws(() => T.toBigInt(untouched), unsupported);
   }
+
   const applicationError = Error('application error');
+
   assert.throws(
     () =>
       T.isArrayOf(
         new Proxy([1], {
           get(target, key) {
             if (key === '0') throw applicationError;
+
             return Reflect.get(target, key);
           }
         }),
@@ -482,10 +537,12 @@ module.exports = function assertAPI(T, PromiseConstructor) {
   ]) {
     result(entry[0], [vm.runInNewContext(entry[1])], true);
   }
+
   assert.deepStrictEqual(
     Array.from(checked).sort(),
     Object.keys(T).sort(),
     'Every public function needs a runtime consumer check'
   );
+
   return checked.size;
 };

@@ -11,4 +11,5 @@
 function isNotNullish(value) {
   return value !== null && value !== undefined;
 }
+
 module.exports = isNotNullish;

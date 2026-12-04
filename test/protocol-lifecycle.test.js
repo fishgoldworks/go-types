@@ -1,4 +1,5 @@
 'use strict';
+
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
@@ -26,7 +27,11 @@ for (const [name, key] of methods) {
     const input = new Proxy(Object.create(null), {
       get(target, property) {
         trace.push(property);
-        if (property === key) return callable;
+
+        if (property === key) {
+          return callable;
+        }
+
         assert.fail('Unexpected property read');
       },
       has() {
@@ -36,6 +41,7 @@ for (const [name, key] of methods) {
         assert.fail('Capability detection must not inspect the prototype chain directly');
       }
     });
+
     assert.equal(T[name](input), true);
     assert.deepEqual(trace, [key]);
   });
@@ -43,15 +49,18 @@ for (const [name, key] of methods) {
 
 test('capabilities are read afresh; class and revoked function methods are not execution guarantees', () => {
   const revoked = Proxy.revocable(function () {}, {});
+
   revoked.revoke();
   const nonCallable = {
     [Symbol.toPrimitive]() {
       assert.fail('Do not coerce a method');
     }
   };
+
   for (const [name, key] of methods) {
     const prototype = { [key]: function () {} };
     const input = Object.create(prototype);
+
     for (const [method, expected] of [
       [function () {}, true],
       [class Method {}, true],
@@ -64,6 +73,7 @@ test('capabilities are read afresh; class and revoked function methods are not e
       prototype[key] = method;
       assert.equal(T[name](input), expected, name);
     }
+
     Object.defineProperty(prototype, key, {
       get() {
         throw nonCallable;
@@ -86,6 +96,7 @@ test('promise-like detection reads then once without inspecting catch or finally
   const input = {
     get then() {
       trace.push('then');
+
       return method;
     },
     get catch() {
@@ -95,16 +106,20 @@ test('promise-like detection reads then once without inspecting catch or finally
       return assert.fail('Do not read finally');
     }
   };
+
   assert.equal(T.isPromiseLike(input), false);
   assert.deepEqual(trace, ['then']);
+
   trace.length = 0;
   method = () => assert.fail('Do not invoke then');
+
   assert.equal(T.isPromiseLike(input), true);
   assert.deepEqual(trace, ['then']);
 });
 
 test('object-only capabilities ignore primitive prototype methods and accept boxed containers', () => {
   const realm = vm.createContext({});
+
   vm.runInContext(sourceLoader(), realm);
   // Set primitive prototype properties only in this isolated realm. Primitive
   // next/then shapes remain outside the object-only capability contracts.
@@ -117,7 +132,7 @@ test('object-only capabilities ignore primitive prototype methods and accept box
   `,
     realm
   );
-  for (const api of [T, realm.Types]) {
+  for (const api of [T, realm.goTypes]) {
     for (const name of ['isIteratorLike', 'isPromiseLike']) {
       assert.equal(api[name](realm.primitive), false, name);
       assert.equal(api[name](realm.boxed), true, name);
@@ -127,11 +142,13 @@ test('object-only capabilities ignore primitive prototype methods and accept box
 
 test('Promise instance detection is realm-local, live and does not read payload properties', () => {
   const realm = vm.createContext({});
+
   vm.runInContext(sourceLoader(), realm);
   const Original = vm.runInContext('Promise', realm);
   const Replacement = vm.runInNewContext('Promise');
   const original = Original.resolve(1);
   const replacement = Replacement.resolve(2);
+
   for (const value of [original, replacement]) {
     for (const key of ['then', 'catch', 'constructor', Symbol.toStringTag]) {
       Object.defineProperty(value, key, {
@@ -141,16 +158,18 @@ test('Promise instance detection is realm-local, live and does not read payload 
       });
     }
   }
-  assert.equal(realm.Types.isPromise(original), true);
-  assert.equal(realm.Types.isPromise(replacement), false);
+
+  assert.equal(realm.goTypes.isPromise(original), true);
+  assert.equal(realm.goTypes.isPromise(replacement), false);
   realm.Promise = Replacement;
-  assert.equal(realm.Types.isPromise(original), false);
-  assert.equal(realm.Types.isPromise(replacement), true);
-  assert.equal(realm.Types.isPromise(Object.create(Replacement.prototype)), true);
+  assert.equal(realm.goTypes.isPromise(original), false);
+  assert.equal(realm.goTypes.isPromise(replacement), true);
+  assert.equal(realm.goTypes.isPromise(Object.create(Replacement.prototype)), true);
   const sentinel = new Error('Prototype access failed');
+
   assert.throws(
     () =>
-      realm.Types.isPromise(
+      realm.goTypes.isPromise(
         new Proxy(
           {},
           {
@@ -163,7 +182,8 @@ test('Promise instance detection is realm-local, live and does not read payload 
     (error) => error === sentinel
   );
   const revoked = Proxy.revocable({}, {});
+
   revoked.revoke();
   realm.Promise = undefined;
-  assert.equal(realm.Types.isPromise(revoked.proxy), false);
+  assert.equal(realm.goTypes.isPromise(revoked.proxy), false);
 });

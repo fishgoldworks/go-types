@@ -1,4 +1,5 @@
 'use strict';
+
 const collectionInput = require('../util/collectionInput');
 
 const arrayFrom = typeof Array.from === 'function' ? Array.from : undefined;
@@ -15,9 +16,9 @@ const arrayFrom = typeof Array.from === 'function' ? Array.from : undefined;
  * @param {*} value The value to convert.
  * @returns {Array} A new shallow array containing iterable items, plain object property values or
  * indexed array-like values.
- * @throws {*} TypeError for nullish or unsupported input, malformed iterators or invalid
- * array-like lengths. Oversized array results can throw RangeError. Getter, proxy and iterator
- * errors propagate. Missing native Array.from throws before conversion; object copying requires
+ * @throws {*} `TypeError` for nullish or unsupported input, malformed iterators or invalid
+ * array-like lengths. Oversized array results can throw `RangeError`. Getter, proxy and iterator
+ * errors propagate. Missing native `Array.from` throws before conversion; object copying requires
  * symbol-enumeration support.
  * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#toarrayvalue
  * @example toArray(new Set([1, 2]));                                                    // => [1,2]
@@ -28,6 +29,7 @@ const arrayFrom = typeof Array.from === 'function' ? Array.from : undefined;
  */
 function toArray(value) {
   if (!arrayFrom) throw new TypeError('Native array conversion is unavailable in this runtime.');
+
   return arrayFrom(collectionInput(value, false, 4294967295));
 }
 

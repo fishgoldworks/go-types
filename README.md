@@ -1,6 +1,6 @@
 # Go Types
 
-**Check JavaScript value types and convert values.**
+**Check JavaScript value types, validate collection contents and convert values.**
 
 [![Source line coverage](https://img.shields.io/badge/coverage-100%25-brightgreen.svg)](#development)
 [![Documentation](https://img.shields.io/badge/docs-100%25-brightgreen.svg)](docs/API.md)
@@ -18,7 +18,7 @@ No runtime dependencies. TypeScript declarations included.
 
 - [Installation](#installation)
 - [Usage](#usage)
-- [Combining predicates with go-fns](#combining-predicates-with-go-fns)
+- [Common tasks](#common-tasks)
 - [API summary](#api-summary)
 - [Behaviour](#behaviour)
 - [TypeScript](#typescript)
@@ -51,7 +51,7 @@ yarn add go-types
 | Browser           | Modern browsers with ES2020 capabilities and the required standard built-ins; see the [runtime guide](docs/runtime.md). Legacy ES3/ES5 browsers are not supported.                                                       |
 | BigInt conversion | Native BigInt support, available in Node.js 10.4 or later. Other functions remain usable when BigInt is unavailable.                                                                                                     |
 
-On Node 8, `toBigInt` throws `TypeError`. Examples using bigint literals, BigInt typed arrays or async generators require those native features.
+On Node 8, [`toBigInt`](docs/API.md#tobigintvalue) throws `TypeError`. Examples using bigint literals, BigInt typed arrays or async generators require those native features.
 
 The package installs no global polyfills. Browser DOM checks return `false` when their corresponding constructors are absent. See [Development](#development) for the separate contributor runtime requirement.
 
@@ -105,7 +105,7 @@ isArray([]);                   // => true
 toNumber('42');                // => 42
 ```
 
-CommonJS subpaths return the function directly. Root and subpath imports refer to the same functions.
+CommonJS subpaths return the function directly. Root and subpath imports refer to the same functions. See the API entries for [`isArray(value)`](docs/API.md#isarrayvalue) and [`toNumber(value?)`](docs/API.md#tonumbervalue) for parameters, return values and errors.
 
 Function subpaths load the requested helper and its dependencies. Named root exports expose separate modules to bundlers; importing the default namespace requests the full API.
 
@@ -118,13 +118,13 @@ Load Go Types from jsDelivr or host a bundle yourself:
 - [Minified bundle](https://cdn.jsdelivr.net/npm/go-types@2.0.0/dist/go-types.min.js)
 - [Readable bundle](https://cdn.jsdelivr.net/npm/go-types@2.0.0/dist/go-types.js)
 
-The bundle exposes `Types`:
+The bundle exposes `goTypes`:
 
 <!-- prettier-ignore -->
 ```html
 <script src="https://cdn.jsdelivr.net/npm/go-types@2.0.0/dist/go-types.min.js"></script>
 <script>
-  const { isArray, isArrayOf, toNumber } = Types;
+  const { isArray, isArrayOf, toNumber } = goTypes;
 
   isArray([]);                     // => true
   isArrayOf([1, 2, 3], 'number');  // => true
@@ -132,9 +132,139 @@ The bundle exposes `Types`:
 </script>
 ```
 
-The package also includes the readable `dist/go-types.js` and the browser ES module `dist/go-types.mjs`. When working from the source repository, `npm run build` generates the complete package, with bundles under `package/dist/`.
+Both script bundles also support CommonJS, AMD and loaders that read `exports.goTypes`. Use `dist/go-types.mjs` for direct browser ES module imports.
 
-## Combining predicates with go-fns
+## Common tasks
+
+<!-- prettier-ignore -->
+| Task | API |
+| --- | --- |
+| [Check text and tags](#check-required-text-and-tags) | [`isString`](docs/API.md#isstringvalue), [`isArrayOf`](docs/API.md#isarrayofvalue-matcher), [`isEmpty`](docs/API.md#isemptyvalue), [`isBlank`](docs/API.md#isblankvalue) |
+| [Normalise an item or array](#normalise-a-single-item-or-an-array) | [`ensureArray`](docs/API.md#ensurearrayvalue) |
+| [Normalise items into a Set](#normalise-a-single-item-an-array-or-a-set) | [`ensureSet`](docs/API.md#ensuresetvalue), [`toArray`](docs/API.md#toarrayvalue) |
+| [Create plain objects](#create-plain-objects) | [`toPlainObject`](docs/API.md#toplainobjectvalue) |
+| [Parse JSON](#parse-json) | [`parseJson`](docs/API.md#parsejsonvalue-reviver) |
+| [Serialise JSON](#serialise-json) | [`toJson`](docs/API.md#tojsonvalue-replacer-space) |
+| [Box values, create patterns and promises](#box-values-create-patterns-and-adopt-promises) | [`box`](docs/API.md#boxvalue), [`unbox`](docs/API.md#unboxvalue), [`toRegExp`](docs/API.md#toregexpvalue-flags), [`toPromise`](docs/API.md#topromisevalue), [`isPromise`](docs/API.md#ispromisevalue) |
+| [Combine predicates](#combining-predicates-with-go-fns) | [`not`](https://github.com/fishgoldworks/go-fns/blob/master/docs/API.md#notfn), [`or`](https://github.com/fishgoldworks/go-fns/blob/master/docs/API.md#orfns), [`and`](https://github.com/fishgoldworks/go-fns/blob/master/docs/API.md#andfns), [`isArray`](docs/API.md#isarrayvalue), [`isNumber`](docs/API.md#isnumbervalue), [`isString`](docs/API.md#isstringvalue) |
+| [Convert conditionally](#convert-conditionally) | [`applyIf`](https://github.com/fishgoldworks/go-fns/blob/master/docs/API.md#applyifvalue-condition-transform), [`isBlank`](docs/API.md#isblankvalue), [`toNumber`](docs/API.md#tonumbervalue), [`parseJson`](docs/API.md#parsejsonvalue-reviver) |
+
+### Check required text and tags
+
+Check the expected type before inspecting its contents. A non-empty array can still contain invalid items:
+
+<!-- prettier-ignore -->
+```javascript
+import { isString, isArrayOf, isEmpty, isBlank } from 'go-types';
+
+const hasText = value => isString(value) && !isBlank(value);
+const hasTags = value => isArrayOf(value, hasText) && !isEmpty(value);
+
+hasText('Release notes');        // => true
+hasText('   ');                  // => false
+hasText(42);                     // => false
+hasTags(['urgent', 'review']);   // => true
+hasTags([]);                     // => false
+hasTags(['urgent', '   ']);      // => false
+hasTags([null]);                 // => false
+hasTags('urgent');               // => false
+```
+
+[`isArrayOf`](docs/API.md#isarrayofvalue-matcher) checks the array and every item; `!isEmpty` adds the requirement for at least one tag. Collection blankness is shallow: `isBlank(['   '])` is `false`. Use an element predicate to validate text inside a collection. See [empty and blank values](docs/API.md#empty-and-blank-values) for other type/content combinations and mixed-value filtering.
+
+### Normalise a single item or an array
+
+<!-- prettier-ignore -->
+```javascript
+import { ensureArray } from 'go-types';
+
+ensureArray();                             // => []
+ensureArray(undefined);                    // => [undefined]
+ensureArray('hello');                      // => ['hello']
+ensureArray(null);                         // => [null]
+
+const selection = new Set([1, 2]);
+ensureArray(selection)[0] === selection;   // => true
+
+const items = [1, 2];
+ensureArray(items) === items;              // => true
+```
+
+With no arguments, `ensureArray()` creates an empty array. Arrays are returned unchanged; other supplied values, including `null` and `undefined`, become one item. Use [`toArray`](docs/API.md#toarrayvalue) to extract iterable, object or array-like contents into a new array.
+
+### Normalise a single item, an array or a Set
+
+<!-- prettier-ignore -->
+```javascript
+import { ensureSet, toArray } from 'go-types';
+
+ensureSet('read').has('read');                   // => true
+toArray(ensureSet(['read', 'write', 'read']));   // => ['read', 'write']
+ensureSet().size;                                // => 0
+ensureSet(undefined).has(undefined);             // => true
+
+const permissions = new Set(['read', 'write']);
+ensureSet(permissions) === permissions;          // => true
+```
+
+Existing Sets are returned unchanged. Arrays supply members; other supplied values, including strings, Maps, `null` and `undefined`, become one member. Use [`toSet`](docs/API.md#tosetvalue) to extract other supported collection contents into a new Set. See [`ensureSet`](docs/API.md#ensuresetvalue) for native API requirements and iteration rules.
+
+### Create plain objects
+
+<!-- prettier-ignore -->
+```javascript
+import { toPlainObject } from 'go-types';
+
+toPlainObject({ a: 1 });               // => ({ a: 1 })
+toPlainObject(new Map([['a', 1]]));    // => ({ a: 1 })
+toPlainObject([['a', 1], ['b', 2]]);   // => ({ a: 1, b: 2 })
+```
+
+Copying a plain object preserves nested references and includes only its own enumerable string and symbol properties. Strings, nullish input, boxed primitives and malformed entries throw. Use [`parseJson`](docs/API.md#parsejsonvalue-reviver) to parse JSON text. See [plain-object conversion](docs/conversions.md#plain-object-conversion) for the complete contract.
+
+### Parse JSON
+
+<!-- prettier-ignore -->
+```javascript
+import { parseJson } from 'go-types';
+
+parseJson('{"a":1}');          // => ({ a: 1 })
+parseJson('[1,2]');            // => [1, 2]
+parseJson('false');            // => false
+parseJson('null');             // => null
+```
+
+[`parseJson(value, reviver?)`](docs/API.md#parsejsonvalue-reviver) follows native `JSON.parse`, including revivers and parsing errors. Its TypeScript result is `unknown` until validated. See [JSON parsing](docs/conversions.md#json-parsing) for reviver order, optional source context and coercion rules.
+
+### Serialise JSON
+
+<!-- prettier-ignore -->
+```javascript
+import { toJson } from 'go-types';
+
+toJson({ a: 1 });                // => '{"a":1}'
+toJson('hello');                 // => '"hello"'
+toJson({ a: 1, b: 2 }, ['a']);   // => '{"a":1}'
+```
+
+Native `JSON.stringify` rules apply: the result can be `undefined`, and cycles or unhandled bigints throw. See [JSON serialisation](docs/conversions.md#json-serialisation) for options, hooks and limitations.
+
+### Box values, create patterns and adopt promises
+
+<!-- prettier-ignore -->
+```javascript
+import { box, unbox, toRegExp, toPromise, isPromise } from 'go-types';
+
+box(3).valueOf();                  // => 3
+unbox(new Boolean(false));         // => false
+box(null);                         // => null
+toRegExp('a.b', 'i').test('AxB');  // => true
+isPromise(toPromise(3));           // => true
+```
+
+[`box`](docs/API.md#boxvalue) preserves existing objects and nullish input. [`unbox`](docs/API.md#unboxvalue) extracts primitive values from wrapper objects without invoking custom conversion methods. [`toRegExp`](docs/API.md#toregexpvalue-flags) uses native pattern syntax; it does not escape text. [`toPromise(value)`](docs/API.md#topromisevalue) adopts values and thenables with native `Promise.resolve` semantics. See the [conversion guide](docs/conversions.md#boxing-and-unboxing) for identity, missing-API and TypeScript details.
+
+### Combining predicates with go-fns
 
 Use [go-fns](https://github.com/fishgoldworks/go-fns) to negate or combine go-types checks. Install it separately when you need function composition:
 
@@ -275,7 +405,7 @@ See the **[full API documentation](docs/API.md)** for parameters, return values,
 
 | API | Description | Returns |
 | --- | --- | --- |
-| [`isArrayBuffer(value)`](docs/API.md#isarraybuffervalue) | Checks whether a value is a `ArrayBuffer`. | **`boolean`**<br><br>`true` if the value is a `ArrayBuffer`; otherwise `false`. |
+| [`isArrayBuffer(value)`](docs/API.md#isarraybuffervalue) | Checks whether a value is an `ArrayBuffer`. | **`boolean`**<br><br>`true` if the value is an `ArrayBuffer`; otherwise `false`. |
 | [`isSharedArrayBuffer(value)`](docs/API.md#issharedarraybuffervalue) | Checks whether a value is a `SharedArrayBuffer`. | **`boolean`**<br><br>`true` if native shared buffers are available and the value is a `SharedArrayBuffer`; otherwise `false`. |
 | [`isArrayBufferView(value)`](docs/API.md#isarraybufferviewvalue) | Checks whether a value is a native typed array or `DataView`. | **`boolean`**<br><br>`true` if the value is a native typed array or `DataView`; otherwise `false`. |
 | [`isTypedArray(value)`](docs/API.md#istypedarrayvalue) | Checks whether a value is a native typed array, including a Node.js `Buffer`. | **`boolean`**<br><br>`true` if the value is a native typed array, including a Node.js `Buffer`; otherwise `false`. |
@@ -297,11 +427,11 @@ See the **[full API documentation](docs/API.md)** for parameters, return values,
 | [`toInteger(value?)`](docs/API.md#tointegervalue) | Converts a value to a number and truncates it towards zero. | **`number`**<br><br>The numeric conversion truncated towards zero; it may be `NaN` or infinite. |
 | [`toJson(value?, replacer?, space?)`](docs/API.md#tojsonvalue-replacer-space) | Serialises a value to JSON text using native `JSON.stringify` behaviour. | **`string \| undefined`**<br><br>JSON text, or `undefined` when native serialisation produces no text, including omitted input without a replacer. |
 | [`parseJson(value, reviver?)`](docs/API.md#parsejsonvalue-reviver) | Parses JSON text into a JavaScript value using native `JSON.parse` behaviour. | **`unknown`**<br><br>The parsed value, or any root value returned by the reviver, including `undefined`. TypeScript returns unknown until the caller validates it. |
-| [`toMap(value?)`](docs/API.md#tomapvalue) | Converts a plain object or iterable of key/value pairs to a new Map. | **`ConvertedMap<T>`**<br><br>A new Map containing a plain object's own enumerable properties as entries, or the supplied key/value pairs. Omitted or nullish input produces an empty Map. |
+| [`toMap(value?)`](docs/API.md#tomapvalue) | Converts a plain object or iterable of key/value pairs to a new `Map`. | **`ConvertedMap<T>`**<br><br>A new `Map` containing a plain object's own enumerable properties as entries, or the supplied key/value pairs. Omitted or nullish input produces an empty `Map`. |
 | [`toNumber(value?)`](docs/API.md#tonumbervalue) | Converts a value to a primitive number using JavaScript’s `Number` conversion. | **`number`**<br><br>The converted primitive number; it may be `NaN` or infinite. |
 | [`toPlainObject(value)`](docs/API.md#toplainobjectvalue) | Creates a plain object from key/value pairs, or makes a shallow copy of an existing plain object. | **`ConvertedPlainObject<T>`**<br><br>A fresh ordinary object containing the copied enumerable properties or supplied entries. |
-| [`toSet(value?)`](docs/API.md#tosetvalue) | Converts a synchronous iterable, plain object or supported array-like input to a new shallow Set. | **`ConvertedSet<T>`**<br><br>A new Set of iterable items, plain object property values or indexed array-like values, or an empty Set for omitted or nullish input. |
-| [`ensureSet(value?)`](docs/API.md#ensuresetvalue) | Returns an existing Set unchanged, creates a Set from array items, or treats another supplied value as one member. | **`EnsuredSet<T>`**<br><br>The original Set, or a new Set containing array items or one supplied member. With no arguments, a new empty Set. |
+| [`toSet(value?)`](docs/API.md#tosetvalue) | Converts a synchronous iterable, plain object or supported array-like input to a new shallow `Set`. | **`ConvertedSet<T>`**<br><br>A new `Set` of iterable items, plain object property values or indexed array-like values, or an empty `Set` for omitted or nullish input. |
+| [`ensureSet(value?)`](docs/API.md#ensuresetvalue) | Returns an existing `Set` unchanged, creates a `Set` from array items, or treats another supplied value as one member. | **`EnsuredSet<T>`**<br><br>The original `Set`, or a new `Set` containing array items or one supplied member. With no arguments, a new empty `Set`. |
 | [`toString(value?)`](docs/API.md#tostringvalue) | Converts a value to a primitive string using JavaScript’s `String` conversion. | **`string`**<br><br>The converted primitive string; nullish inputs become their literal text. |
 | [`toSymbol(value?)`](docs/API.md#tosymbolvalue) | Converts a value to a primitive symbol, preserving existing symbols and unboxing `Symbol` wrappers. | **`symbol`**<br><br>The original or unboxed symbol, or a new symbol created from the description. |
 
@@ -309,136 +439,27 @@ See the **[full API documentation](docs/API.md)** for parameters, return values,
 
 ## Behaviour
 
-Type checks do not convert their inputs. Scalar conversions follow native coercion: `toBoolean` uses truthiness, `toString` is not JSON serialisation, and numeric/date results can lose precision or be invalid.
+### Checks and conversions
 
-`toArray` and `toSet` select synchronous iterable values, then values from own enumerable string and symbol properties, then supported non-plain array-like indices with strict numeric lengths. `toMap` copies object entries (including symbols) or consumes exact two-element array pairs with both own indices. Unsupported inputs throw; see the [conversion guide](docs/conversions.md).
+Type checks do not convert their inputs. Scalar conversions follow native coercion: [`toBoolean`](docs/API.md#tobooleanvalue) uses truthiness, [`toString`](docs/API.md#tostringvalue) is not JSON serialisation, and numeric/date results can lose precision or be invalid.
 
-Ordinary failed checks return `false`. Invalid matcher configurations and unsupported inputs can throw; callback, getter, proxy, coercion and iterator errors propagate. These checks are not schema validation or a security boundary.
+[`toArray`](docs/API.md#toarrayvalue) and [`toSet`](docs/API.md#tosetvalue) select synchronous iterable values, then values from own enumerable string and symbol properties, then supported non-plain array-like indices with strict numeric lengths. [`toMap`](docs/API.md#tomapvalue) copies object entries (including symbols) or consumes exact two-element array pairs with both own indices. Unsupported inputs throw; see the [conversion guide](docs/conversions.md).
 
-`isEmpty` and `isBlank` inspect [supported collections](docs/API.md#empty-and-blank-values) and reject unsized iterators and iterables without consuming them. Handle iteration explicitly when consumption is intended.
+### Collection matchers and empty inputs
+
+[`isEmpty`](docs/API.md#isemptyvalue) and [`isBlank`](docs/API.md#isblankvalue) inspect [supported collections](docs/API.md#empty-and-blank-values) and reject unsized iterators and iterables without consuming them. Handle iteration explicitly when consumption is intended.
 
 Collection checks accept a required native `typeof` name or predicate evaluated using JavaScript truthiness. For example, `isArrayOf(items, 'number')` accepts primitive numbers; `isArrayOf(items, isNumber)` also accepts Number wrappers. Use `value => value instanceof Account` for class instances. Empty collections pass valid checks. See [type specifications](docs/API.md#type-specifications) for callback and traversal rules.
 
-### Check required text and tags
+### Errors and invalid inputs
 
-Check the expected type before inspecting its contents. A non-empty array can still contain invalid items:
-
-<!-- prettier-ignore -->
-```javascript
-import { isString, isArrayOf, isEmpty, isBlank } from 'go-types';
-
-const hasText = value => isString(value) && !isBlank(value);
-const hasTags = value => isArrayOf(value, hasText) && !isEmpty(value);
-
-hasText('Release notes');        // => true
-hasText('   ');                  // => false
-hasText(42);                     // => false
-hasTags(['urgent', 'review']);   // => true
-hasTags([]);                     // => false
-hasTags(['urgent', '   ']);      // => false
-hasTags([null]);                 // => false
-hasTags('urgent');               // => false
-```
-
-`isArrayOf` checks the array and every item; `!isEmpty` adds the requirement for at least one tag. Collection blankness is shallow: `isBlank(['   '])` is `false`. Use an element predicate to validate text inside a collection. See [empty and blank values](docs/API.md#empty-and-blank-values) for other type/content combinations and mixed-value filtering.
-
-### Normalise a single item or an array
-
-<!-- prettier-ignore -->
-```javascript
-import { ensureArray } from 'go-types';
-
-ensureArray();                             // => []
-ensureArray(undefined);                    // => [undefined]
-ensureArray('hello');                      // => ['hello']
-ensureArray(null);                         // => [null]
-
-const selection = new Set([1, 2]);
-ensureArray(selection)[0] === selection;   // => true
-
-const items = [1, 2];
-ensureArray(items) === items;              // => true
-```
-
-With no arguments, `ensureArray()` creates an empty array. Arrays are returned unchanged; other supplied values, including `null` and `undefined`, become one item. Use `toArray` to extract iterable, object or array-like contents into a new array.
-
-### Normalise a single item, an array or a Set
-
-<!-- prettier-ignore -->
-```javascript
-import { ensureSet, toArray } from 'go-types';
-
-ensureSet('read').has('read');                   // => true
-toArray(ensureSet(['read', 'write', 'read']));   // => ['read', 'write']
-ensureSet().size;                                // => 0
-ensureSet(undefined).has(undefined);             // => true
-
-const permissions = new Set(['read', 'write']);
-ensureSet(permissions) === permissions;          // => true
-```
-
-Existing Sets are returned unchanged. Arrays supply members; other supplied values, including strings, Maps, `null` and `undefined`, become one member. Use `toSet` to extract other supported collection contents into a new Set. See [`ensureSet`](docs/API.md#ensuresetvalue) for native API requirements and iteration rules.
-
-### Create plain objects
-
-<!-- prettier-ignore -->
-```javascript
-import { toPlainObject } from 'go-types';
-
-toPlainObject({ a: 1 });               // => ({ a: 1 })
-toPlainObject(new Map([['a', 1]]));    // => ({ a: 1 })
-toPlainObject([['a', 1], ['b', 2]]);   // => ({ a: 1, b: 2 })
-```
-
-Copying a plain object preserves nested references and includes only its own enumerable string and symbol properties. Strings, nullish input, boxed primitives and malformed entries throw. Use `parseJson` to parse JSON text. See [plain-object conversion](docs/conversions.md#plain-object-conversion) for the complete contract.
-
-### Parse JSON
-
-<!-- prettier-ignore -->
-```javascript
-import { parseJson } from 'go-types';
-
-parseJson('{"a":1}');          // => ({ a: 1 })
-parseJson('[1,2]');            // => [1, 2]
-parseJson('false');            // => false
-parseJson('null');             // => null
-```
-
-`parseJson(value, reviver?)` follows native `JSON.parse`, including revivers and parsing errors. Its TypeScript result is `unknown` until validated. See [JSON parsing](docs/conversions.md#json-parsing) for reviver order, optional source context and coercion rules.
-
-### Serialise JSON
-
-<!-- prettier-ignore -->
-```javascript
-import { toJson } from 'go-types';
-
-toJson({ a: 1 });                // => '{"a":1}'
-toJson('hello');                 // => '"hello"'
-toJson({ a: 1, b: 2 }, ['a']);   // => '{"a":1}'
-```
-
-Native `JSON.stringify` rules apply: the result can be `undefined`, and cycles or unhandled bigints throw. See [JSON serialisation](docs/conversions.md#json-serialisation) for options, hooks and limitations.
-
-### Box values, create patterns and adopt promises
-
-<!-- prettier-ignore -->
-```javascript
-import { box, unbox, toRegExp, toPromise, isPromise } from 'go-types';
-
-box(3).valueOf();                  // => 3
-unbox(new Boolean(false));         // => false
-box(null);                         // => null
-toRegExp('a.b', 'i').test('AxB');  // => true
-isPromise(toPromise(3));           // => true
-```
-
-`box` preserves existing objects and nullish input. `unbox` extracts primitive values from wrapper objects without invoking custom conversion methods. `toRegExp` uses native pattern syntax; it does not escape text. `toPromise(value)` adopts values and thenables with native `Promise.resolve` semantics. See the [conversion guide](docs/conversions.md#boxing-and-unboxing) for identity, missing-API and TypeScript details.
+Ordinary failed checks return `false`. Invalid matcher configurations and unsupported inputs can throw; callback, getter, proxy, coercion and iterator errors propagate. These checks are not schema validation or a security boundary.
 
 ## TypeScript
 
 TypeScript declarations are included; no separate `@types` package is required.
 
-Declarations cover root, per-function and bundle imports. Use native `typeof` for primitive narrowing; `isNotNullish` also narrows filtered values. Native identity and collection-content checks return `boolean`. `toDate()` returns `Date` without promising extra input properties.
+Declarations cover root, per-function and bundle imports. Use native `typeof` for primitive narrowing; [`isNotNullish`](docs/API.md#isnotnullishvalue) also narrows filtered values. Native identity and collection-content checks return `boolean`. [`toDate()`](docs/API.md#todatevalue) returns `Date` without promising extra input properties.
 
 <!-- prettier-ignore -->
 ```typescript
@@ -474,9 +495,22 @@ Measurements depend on the workload and runtime; they are not universal speed gu
 
 ## Migration
 
-Version 2.0.0 removes `isTypeOf` and `isThenable`, renames `isFragment` to `isDocumentFragment`, uses a callable-`then` check for `isPromiseLike`, simplifies collection matchers to required type-name strings or predicates, changes collection and runtime contracts, and adds TypeScript declarations. Empty collections pass valid element constraints; invalid or missing matchers throw before matching.
+These are the main changes when upgrading from 1.3.1.
 
-Read the [migration guide](docs/migration.md) and [changelog](CHANGELOG.md) before upgrading from version 1.
+- Use Node.js 8.0.0 or later for CommonJS. See the [runtime guide](docs/runtime.md#supported-environments-and-verification) for other formats.
+- Replace private deep imports with [public entry points](docs/migration.md#runtime-and-imports).
+- Replace the browser global `Types` with `goTypes` and `exports.Types` with `exports.goTypes`. See [standalone browser bundle names](docs/migration.md#update-standalone-browser-bundle-names).
+- Replace `isCyclic` with [`isCircular`](docs/API.md#iscircularvalue). The check now also follows Map keys and values and Set members.
+- Replace `isFragment` with [`isDocumentFragment`](docs/API.md#isdocumentfragmentvalue).
+- Replace `isThenable` with [`isPromiseLike`](docs/API.md#ispromiselikevalue), which checks for a callable `then` without reading `catch`.
+- Replace `isTypeOf` with an [explicit type check](docs/migration.md#replace-istypeof-and-simplify-collection-matchers). Pass a valid type-name string or predicate to [`isArrayOf`](docs/API.md#isarrayofvalue-matcher) and [`isArrayLikeOf`](docs/API.md#isarraylikeofvalue-matcher).
+- [Check non-emptiness separately](docs/migration.md#separate-collection-contents-from-non-emptiness). Empty arrays and array-like values pass valid matchers.
+- Pass primitive non-negative safe integers as [array-like lengths](docs/API.md#isarraylikevalue).
+- Handle unsized iterators explicitly before using [`isEmpty`](docs/API.md#isemptyvalue) or [`isBlank`](docs/API.md#isblankvalue). Both checks throw without consuming unsized inputs.
+- Account for [`isPlainObject`](docs/API.md#isplainobjectvalue) accepting null-prototype dictionaries.
+- Account for [`isNumeric`](docs/API.md#isnumericvalue) rejecting empty or whitespace-only strings.
+
+See the [1.3.1 migration guide](docs/migration.md) for upgrade examples and details.
 
 ## Development
 
@@ -499,7 +533,7 @@ npm run verify
 
 `npm run verify` checks lint, formatting, generated documentation, source coverage, declarations, build recovery, package contents and installed consumers. `npm run verify:all` adds Chromium, Firefox and WebKit checks against the same archive, including the browser bundles and README example.
 
-See the [development guide](https://github.com/fishgoldworks/go-types/blob/master/CONTRIBUTING.md) for exact-runtime selection, browser setup, local installation, build recovery and release procedures.
+See the [development guide](https://github.com/fishgoldworks/go-types/blob/master/CONTRIBUTING.md) for exact-runtime selection, browser setup, local installation, build recovery and release procedures. Run `npm run pack:package` to build and retain a local package archive.
 
 The coverage badge measures executable source-line coverage. The documentation badge measures public API reference coverage. Neither badge guarantees correctness for every input.
 

@@ -20,9 +20,11 @@ const targets = [
   'String',
   'Symbol'
 ];
+
 for (const target of targets) {
   for (const suffix of ['']) {
     const name = 'to' + target + suffix;
+
     test(name + ' is a supported root function', () => {
       assert.equal(Object.hasOwn(Types, name), true);
       assert.equal(typeof Types[name], 'function');
@@ -62,6 +64,7 @@ const arrayCases = [
   ['inherited indices', () => Object.assign(Object.create({ 0: 'x' }), { length: 1 }), ['x']],
   ['null iterator becomes record data', () => ({ 0: 'x', length: 1, [Symbol.iterator]: null }), ['x', 1, null]]
 ];
+
 for (const [label, input, expected] of arrayCases) {
   test('toArray: ' + label, () => assert.deepEqual(Types.toArray(input()), expected));
 }
@@ -70,11 +73,13 @@ test('toArray returns a new shallow array without modifying its input', () => {
   const item = {};
   const input = Object.freeze([item]);
   const result = Types.toArray(input);
+
   assert.notEqual(result, input);
   assert.equal(result[0], item);
   result.push('new');
   assert.deepEqual(input, [item]);
 });
+
 test('toArray ignores subclass species and creates a local ordinary array', () => {
   class Items extends Array {
     static get [Symbol.species]() {
@@ -82,11 +87,14 @@ test('toArray ignores subclass species and creates a local ordinary array', () =
     }
   }
   const result = Types.toArray(new Items(1, 2));
+
   assert.equal(Object.getPrototypeOf(result), Array.prototype);
   assert.deepEqual(result, [1, 2]);
 });
+
 test('toArray consumes a finite iterator once and executes its finally block', () => {
   let finished = 0;
+
   function* values() {
     try {
       yield 1;
@@ -95,11 +103,14 @@ test('toArray consumes a finite iterator once and executes its finally block', (
       finished++;
     }
   }
+
   const iterator = values();
+
   assert.deepEqual(Types.toArray(iterator), [1, 2]);
   assert.equal(finished, 1);
   assert.deepEqual(Types.toArray(iterator), []);
 });
+
 test('toArray prefers the iterator and does not inspect a conflicting length', () => {
   const input = {
     get length() {
@@ -109,8 +120,10 @@ test('toArray prefers the iterator and does not inspect a conflicting length', (
       yield 7;
     }
   };
+
   assert.deepEqual(Types.toArray(input), [7]);
 });
+
 test('toArray snapshots array-like length once and reads values live', () => {
   let reads = 0;
   const input = Object.assign(Object.create({}), {
@@ -118,15 +131,19 @@ test('toArray snapshots array-like length once and reads values live', () => {
     1: 'y',
     get length() {
       reads++;
+
       return 2;
     }
   });
+
   assert.deepEqual(Types.toArray(input), ['x', 'y']);
   assert.equal(reads, 1);
 });
+
 for (const value of [null, undefined, 42, false, Symbol('x'), 1n, new String('ab')]) {
   test('toArray rejects ' + String(value), () => assert.throws(() => Types.toArray(value), TypeError));
 }
+
 for (const [label, value, error] of [
   ['non-callable iterator', { [Symbol.iterator]: 1 }, TypeError],
   ['iterator returns a primitive', { [Symbol.iterator]: () => 1 }, TypeError],
@@ -137,6 +154,7 @@ for (const [label, value, error] of [
 ]) {
   test('toArray rejects ' + label, () => assert.throws(() => Types.toArray(value), error));
 }
+
 test('toArray propagates the original iteration exception', () => {
   const error = new Error('next failed');
   const value = {
@@ -146,13 +164,16 @@ test('toArray propagates the original iteration exception', () => {
       }
     })
   };
+
   assert.throws(
     () => Types.toArray(value),
     (e) => e === error
   );
 });
+
 test('toArray propagates the original property exception', () => {
   const error = new Error('read failed');
+
   assert.throws(
     () =>
       Types.toArray({
@@ -207,28 +228,36 @@ const numberCases = [
   ['unsafe integer rounds as Number', 9007199254740993n, 9007199254740992, 9007199254740992],
   ['smallest negative value', -Number.MIN_VALUE, -Number.MIN_VALUE, -0]
 ];
+
 for (const [label, value, number, integer] of numberCases) {
   test('toNumber: ' + label, () => assert.equal(Types.toNumber(value), number));
+
   test('toInteger: ' + label, () => assert.equal(Types.toInteger(value), integer));
 }
+
 for (const name of ['toNumber', 'toInteger']) {
   test(name + ' rejects primitive and boxed symbols', () => {
     assert.throws(() => Types[name](Symbol()), TypeError);
     assert.throws(() => Types[name](Object(Symbol())), TypeError);
   });
+
   test(name + ' uses one observable numeric conversion', () => {
     const hints = [];
     const input = {
       [Symbol.toPrimitive](hint) {
         hints.push(hint);
+
         return '12';
       }
     };
+
     assert.equal(Types[name](input), 12);
     assert.deepEqual(hints, ['number']);
   });
+
   test(name + ' propagates coercion errors without replacement', () => {
     const error = new Error('coercion');
+
     assert.throws(
       () =>
         Types[name]({
@@ -239,6 +268,7 @@ for (const name of ['toNumber', 'toInteger']) {
       (e) => e === error
     );
   });
+
   test(name + ' accepts foreign boxed input', () => {
     assert.equal(Types[name](vm.runInNewContext('new Number(12)')), 12);
   });
@@ -263,9 +293,11 @@ const bigintCases = [
   ['array primitive conversion', [2], 2n],
   ['empty array primitive conversion', [], 0n]
 ];
+
 for (const [label, value, expected] of bigintCases) {
   test('toBigInt: ' + label, () => assert.equal(Types.toBigInt(value), expected));
 }
+
 for (const [label, value, error] of [
   ['fraction', 1.5, RangeError],
   ['NaN', NaN, RangeError],
@@ -280,15 +312,19 @@ for (const [label, value, error] of [
 ]) {
   test('toBigInt rejects ' + label, () => assert.throws(() => Types.toBigInt(value), error));
 }
+
 test('toBigInt supports foreign wrappers without trusting constructor names', () => {
   assert.equal(Types.toBigInt(vm.runInNewContext('Object(42n)')), 42n);
 });
+
 test('toBigInt invokes a numeric primitive hook once', () => {
   const calls = [];
+
   assert.equal(
     Types.toBigInt({
       [Symbol.toPrimitive](hint) {
         calls.push(hint);
+
         return '42';
       }
     }),
@@ -323,14 +359,17 @@ for (const [label, value, expected] of [
 ]) {
   test('toBoolean: ' + label, () => assert.equal(Types.toBoolean(value), expected));
 }
+
 test('toBoolean never calls object primitive-conversion hooks', () => {
   const input = {
     get [Symbol.toPrimitive]() {
       throw Error('must not be read');
     }
   };
+
   assert.equal(Types.toBoolean(input), true);
   const revocable = Proxy.revocable({}, {});
+
   revocable.revoke();
   assert.equal(Types.toBoolean(revocable.proxy), true);
 });
@@ -357,12 +396,15 @@ for (const [label, value, expected] of [
 ]) {
   test('toString: ' + label, () => assert.equal(Types.toString(value), expected));
 }
+
 test('toString uses the string conversion hint exactly once', () => {
   const hints = [];
+
   assert.equal(
     Types.toString({
       [Symbol.toPrimitive](hint) {
         hints.push(hint);
+
         return 42;
       }
     }),
@@ -370,8 +412,10 @@ test('toString uses the string conversion hint exactly once', () => {
   );
   assert.deepEqual(hints, ['string']);
 });
+
 test('toString propagates conversion exceptions', () => {
   const error = new Error('string failed');
+
   assert.throws(
     () =>
       Types.toString({
@@ -404,9 +448,11 @@ for (const [label, value, expected] of [
 ]) {
   test('toDate: ' + label, () => assert.equal(Types.toDate(value).getTime(), expected));
 }
+
 test('toDate does not silently substitute the current time when omitted', () => {
   assert.equal(Types.toDate().getTime(), NaN);
 });
+
 for (const [label, value] of [
   ['local Date', new Date(42)],
   ['invalid Date', new Date(NaN)],
@@ -415,8 +461,10 @@ for (const [label, value] of [
 ]) {
   test('toDate preserves ' + label + ' identity', () => assert.equal(Types.toDate(value), value));
 }
+
 test('toDate does not execute overridden hooks on genuine Dates', () => {
   const date = new Date(42);
+
   Object.defineProperty(date, Symbol.toPrimitive, {
     get() {
       throw Error('must not read');
@@ -425,14 +473,18 @@ test('toDate does not execute overridden hooks on genuine Dates', () => {
   date.getTime = () => {
     throw Error('must not call');
   };
+
   assert.equal(Types.toDate(date), date);
 });
+
 test('toDate performs observable native conversion for non-Date objects', () => {
   const hints = [];
+
   assert.equal(
     Types.toDate({
       [Symbol.toPrimitive](hint) {
         hints.push(hint);
+
         return 42;
       }
     }).getTime(),
@@ -440,10 +492,12 @@ test('toDate performs observable native conversion for non-Date objects', () => 
   );
   assert.deepEqual(hints, ['default']);
 });
+
 test('toDate propagates symbol, bigint and coercion errors', () => {
   assert.throws(() => Types.toDate(Symbol('x')), TypeError);
   assert.throws(() => Types.toDate(1n), TypeError);
   const error = new Error('date failed');
+
   assert.throws(
     () =>
       Types.toDate({
@@ -467,28 +521,37 @@ for (const [label, value, expected] of [
 ]) {
   test('toSymbol: ' + label, () => {
     const output = Types.toSymbol(value);
+
     assert.equal(typeof output, 'symbol');
     assert.equal(output.description, expected);
   });
 }
+
 test('toSymbol preserves primitive and boxed Symbol identity', () => {
   const symbol = Symbol('x');
+
   assert.equal(Types.toSymbol(symbol), symbol);
   assert.equal(Types.toSymbol(Object(symbol)), symbol);
   assert.equal(Types.toSymbol(Symbol.for('shared')), Symbol.for('shared'));
 });
+
 test('toSymbol unboxes foreign Symbol wrappers', () => {
   const boxed = vm.runInNewContext('Object(Symbol("x"))');
+
   assert.equal(Types.toSymbol(boxed), boxed.valueOf());
 });
+
 test('toSymbol creates unique, non-registry symbols for descriptions', () => {
   const first = Types.toSymbol('x');
+
   assert.notEqual(first, Types.toSymbol('x'));
   assert.equal(Symbol.keyFor(first), undefined);
 });
+
 test('toSymbol does not run overridden hooks on genuine Symbol wrappers', () => {
   const symbol = Symbol('x');
   const boxed = Object(symbol);
+
   Object.defineProperty(boxed, Symbol.toPrimitive, {
     get() {
       throw Error('must not read');
@@ -496,12 +559,15 @@ test('toSymbol does not run overridden hooks on genuine Symbol wrappers', () => 
   });
   assert.equal(Types.toSymbol(boxed), symbol);
 });
+
 test('toSymbol invokes string conversion on other objects and propagates errors', () => {
   const hints = [];
+
   assert.equal(
     Types.toSymbol({
       [Symbol.toPrimitive](hint) {
         hints.push(hint);
+
         return 'x';
       }
     }).description,
@@ -509,6 +575,7 @@ test('toSymbol invokes string conversion on other objects and propagates errors'
   );
   assert.deepEqual(hints, ['string']);
   const error = new Error('symbol failed');
+
   assert.throws(
     () =>
       Types.toSymbol({
@@ -555,6 +622,7 @@ test('conversion functions retain captured built-ins after initialisation', () =
     ],
     { cwd: require('node:path').join(__dirname, '..'), encoding: 'utf8' }
   );
+
   assert.equal(result.status, 0, result.stdout + result.stderr);
 });
 
@@ -562,19 +630,24 @@ test('toArray rejects functions without invoking them', () => {
   function input(first, second) {
     throw Error('must not be called');
   }
+
   assert.throws(() => Types.toArray(input), TypeError);
 });
+
 test('toArray copies an async method from a record without invoking or awaiting it', () => {
   let reads = 0;
   const method = () => {
     throw Error('must not be called');
   };
+
   const input = {
     get [Symbol.asyncIterator]() {
       reads++;
+
       return method;
     }
   };
+
   assert.deepEqual(Types.toArray(input), [method]);
   assert.equal(reads, 1);
   assert.throws(
@@ -603,10 +676,13 @@ test('toArray uses native truthy iterator completion without reading its final v
       };
     }
   };
+
   assert.deepEqual(Types.toArray(input), []);
 });
+
 test('toArray propagates a Symbol.iterator getter error', () => {
   const error = new Error('iterator lookup failed');
+
   assert.throws(
     () =>
       Types.toArray({
@@ -617,19 +693,24 @@ test('toArray propagates a Symbol.iterator getter error', () => {
     (e) => e === error
   );
 });
+
 test('toArray rejects detached typed-array input with the native error', () => {
   const buffer = new ArrayBuffer(8);
   const input = new Uint8Array(buffer);
+
   structuredClone(buffer, { transfer: [buffer] });
   assert.throws(() => Types.toArray(input), TypeError);
 });
+
 test('conversions that need object properties reject revoked proxies', () => {
   const revocable = Proxy.revocable({}, {});
+
   revocable.revoke();
   for (const name of ['toArray', 'toNumber', 'toInteger', 'toBigInt', 'toString', 'toDate', 'toSymbol']) {
     assert.throws(() => Types[name](revocable.proxy), TypeError);
   }
 });
+
 test('toString supports boxed bigint and boolean values', () => {
   assert.equal(Types.toString(Object(12n)), '12');
   assert.equal(Types.toString(new Boolean(false)), 'false');

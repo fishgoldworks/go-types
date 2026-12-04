@@ -1,9 +1,11 @@
 'use strict';
+
 // Before/after benchmark: independent processes, alternating versions, consumed
 // results, identical inputs, warm-up, seven batches and all raw samples retained.
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { performance } = require('node:perf_hooks');
+
 if (process.argv[2] === '--worker') {
   const T = require('./load-benchmark-library')(process.argv[3]);
   const objects = [{}, { x: 1 }, { x: null }, Object.create(null)];
@@ -32,13 +34,17 @@ if (process.argv[2] === '--worker') {
   const rows = cases.map(([name, check]) => {
     for (let i = 0; i < 10000; i++) sink += Number(check(i));
     const samplesNs = [];
+
     for (let batch = 0; batch < 7; batch++) {
       const start = performance.now();
+
       for (let i = 0; i < 10000; i++) sink += Number(check(i));
       samplesNs.push(((performance.now() - start) * 1e6) / 10000);
     }
+
     return { name, samplesNs, medianNs: samplesNs.slice().sort((a, b) => a - b)[3] };
   });
+
   console.log(
     JSON.stringify({
       node: process.version,
@@ -53,23 +59,29 @@ if (process.argv[2] === '--worker') {
   );
 } else {
   const roots = process.argv.slice(2).map((p) => path.resolve(p));
+
   if (roots.length !== 2) throw Error('Usage: node scripts/benchmark-hot-paths.js /path/to/previous /path/to/current');
   const runs = [[], []];
+
   for (let round = 0; round < 3; round++)
     for (const side of round % 2 ? [1, 0] : [0, 1]) {
       const result = spawnSync(process.execPath, [__filename, '--worker', roots[side]], {
         encoding: 'utf8',
         timeout: 30000
       });
+
       if (result.error || result.status !== 0) throw result.error || Error(result.stderr);
       runs[side].push(JSON.parse(result.stdout));
     }
+
   const median = (values) => values.slice().sort((a, b) => a - b)[Math.floor(values.length / 2)];
   const comparisons = runs[0][0].rows.map((row, i) => {
     const beforeNs = median(runs[0].map((run) => run.rows[i].medianNs));
     const afterNs = median(runs[1].map((run) => run.rows[i].medianNs));
+
     return { name: row.name, beforeNs, afterNs, ratio: beforeNs / afterNs };
   });
+
   console.log(
     JSON.stringify(
       {

@@ -4,13 +4,18 @@ import isArrayLikeOf = require('go-types/isArrayLikeOf');
 import isSetOf = require('go-types/isSetOf');
 import isMapOf = require('go-types/isMapOf');
 function expectType<V>(_value: V): void {}
+
 type IsAny<V> = 0 extends 1 & V ? true : false;
 function expectFalse<V extends false>(): void {}
+
 const policy = { allowed: true };
+
 function needsReceiver(this: typeof policy, _value: unknown): boolean {
   return this.allowed;
 }
+
 const bad = needsReceiver;
+
 // @ts-expect-error collection predicates are not invoked with a policy receiver.
 isArrayOf([1], bad);
 // @ts-expect-error array-like predicates receive no receiver either.
@@ -24,6 +29,7 @@ isMapOf(new Map([[1, 1]]), 'number', bad);
 // @ts-expect-error the exported matcher type must retain the invocation contract.
 const invalidMatcher: T.TypeMatcher = bad;
 const bound = needsReceiver.bind(policy);
+
 expectType<boolean>(isArrayOf([1], bound));
 expectType<boolean>(isArrayLikeOf({ 0: 1, length: 1 }, bound));
 expectType<boolean>(isSetOf(new Set([1]), bound));
@@ -31,6 +37,7 @@ expectType<boolean>(isMapOf(new Map([[1, 1]]), bound, bound));
 const independent: T.TypeMatcher = function (this: void, value) {
   return value !== null;
 };
+
 expectType<boolean>(isArrayOf([1], independent));
 isArrayOf([1], function (value) {
   expectFalse<IsAny<typeof value>>();
@@ -39,6 +46,7 @@ isArrayOf([1], function (value) {
   value.toFixed();
   // @ts-expect-error callbacks receive no object receiver.
   void this.predicate;
+
   return typeof value === 'number';
 });
 isMapOf(
@@ -47,15 +55,18 @@ isMapOf(
     expectFalse<IsAny<typeof key>>();
     // @ts-expect-error known Map keys do not narrow the reusable callback parameter.
     expectType<string>(key);
+
     return typeof key === 'string';
   },
   function (value) {
     expectType<undefined>(this);
     expectFalse<IsAny<typeof value>>();
+
     return typeof value === 'number';
   }
 );
 const combined: T.TypeMatcher = (value) => bound(value) || independent.call(undefined, value);
+
 expectType<boolean>(isArrayLikeOf({ length: 0 }, combined));
 function checkFailure(value: number[] | string): void {
   if (!isArrayOf(value, 'number')) {

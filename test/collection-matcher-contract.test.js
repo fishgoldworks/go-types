@@ -1,4 +1,5 @@
 'use strict';
+
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -23,10 +24,12 @@ for (const [name, input, check] of checks) {
   test(name + ' invokes a supplied predicate directly once with the inspected value', () => {
     const calls = [];
     const value = { id: 1 };
+
     assert.equal(
       check(input(value), function (actual) {
         assert.equal(this, undefined);
         calls.push([...arguments]);
+
         return actual === value;
       }),
       true
@@ -51,6 +54,7 @@ for (const [name, input, check] of checks) {
     ]) {
       assert.equal(check(input(value), type), true, type);
     }
+
     assert.equal(check(input(new Number(1)), 'number'), false);
     assert.equal(check(input(new Number(1)), T.isNumber), true);
   });
@@ -64,6 +68,7 @@ for (const [name, input, check] of checks) {
       }
     });
     const cycle = [];
+
     cycle.push(cycle);
     for (const matcher of [
       undefined,
@@ -86,6 +91,7 @@ for (const [name, input, check] of checks) {
     ]) {
       assert.throws(() => check(input(1), matcher), TypeError);
     }
+
     assert.equal(reads, 0);
   });
 }
@@ -96,6 +102,7 @@ test('empty and wrong-container inputs validate required matchers without execut
     calls++;
     throw Error('must not execute');
   };
+
   for (const [check, empty] of [
     [T.isArrayOf, []],
     [T.isArrayLikeOf, { length: 0 }],
@@ -107,6 +114,7 @@ test('empty and wrong-container inputs validate required matchers without execut
     assert.throws(() => check(null), TypeError);
     assert.throws(() => check(empty, 'nubmer'), TypeError);
   }
+
   assert.equal(T.isMapOf(new Map(), predicate, predicate), true);
   assert.equal(T.isMapOf(null, predicate, predicate), false);
   for (const value of [new Map(), null]) {
@@ -114,6 +122,7 @@ test('empty and wrong-container inputs validate required matchers without execut
     assert.throws(() => T.isMapOf(value, predicate), TypeError);
     assert.throws(() => T.isMapOf(value, predicate, 'nubmer'), TypeError);
   }
+
   assert.equal(calls, 0);
 });
 
@@ -121,12 +130,15 @@ test('indexed checks inspect holes and inherited entries and stop at the first m
   assert.equal(T.isArrayOf(new Array(2), 'number'), false);
   assert.equal(T.isArrayOf(new Array(2), 'undefined'), true);
   const values = new Array(1);
+
   Object.setPrototypeOf(values, Object.assign(Object.create(Array.prototype), { 0: 2 }));
   assert.equal(T.isArrayOf(values, T.isNumber), true);
   const calls = [];
+
   assert.equal(
     T.isArrayOf([1, 'x', 2], (value) => {
       calls.push(value);
+
       return typeof value === 'number';
     }),
     false
@@ -140,15 +152,18 @@ test('Map predicates keep key-before-value order and short-circuit after a faile
     ['one', 1],
     ['two', 2]
   ]);
+
   assert.equal(
     T.isMapOf(
       input,
       (key) => {
         calls.push(key);
+
         return key === 'one';
       },
       (value) => {
         calls.push(value);
+
         return typeof value === 'number';
       }
     ),

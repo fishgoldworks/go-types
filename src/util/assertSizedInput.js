@@ -1,6 +1,7 @@
 const isIterable = require('../isIterable');
 const isAsyncIterable = require('../isAsyncIterable');
 const isIteratorLike = require('../isIteratorLike');
+
 function assertSizedInput(value) {
   if (isIterable(value) || isAsyncIterable(value) || isIteratorLike(value)) {
     throw new TypeError(
@@ -8,4 +9,5 @@ function assertSizedInput(value) {
     );
   }
 }
+
 module.exports = assertSizedInput;

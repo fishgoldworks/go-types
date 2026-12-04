@@ -25,14 +25,19 @@ function isPlainObject(value) {
   if (!isNonFunctionObject(value)) {
     return false;
   }
+
   var prototype = getPrototypeOf(value);
+
   if (prototype === null) {
     return true;
   }
+
   if (getPrototypeOf(prototype) !== null) {
     return false;
   }
+
   var descriptor = getOwnPropertyDescriptor(prototype, 'constructor');
+
   return (
     !!descriptor &&
     typeof descriptor.value === 'function' &&

@@ -33,7 +33,7 @@ def main() -> int:
             page.add_script_tag(content=source)
             page.add_script_tag(content=(root / 'test/browser/contract.js').read_text(encoding='utf-8'))
             result = page.evaluate(
-                '({metadata,names})=>runGoTypesBrowserTests(Types,metadata,names)',
+                '({metadata,names})=>runGoTypesBrowserTests(goTypes,metadata,names)',
                 {'metadata': json.loads((root / 'scripts/api.json').read_text(encoding='utf-8')),
                  'names': json.loads((root / 'scripts/exports.json').read_text(encoding='utf-8'))},
             )

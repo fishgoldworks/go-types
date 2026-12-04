@@ -9,6 +9,7 @@ function expectType<V>(_value: V): void {}
 
 const token = Symbol('record key');
 const record = { a: 1, 42: 'answer', [token]: true } as const;
+
 expectType<(1 | 'answer' | true)[]>(toArray(record));
 expectType<Set<1 | 'answer' | true>>(toSet(record));
 expectType<Map<string | typeof token, 1 | 'answer' | true>>(toMap(record));
@@ -22,6 +23,7 @@ expectType<Set<1 | 'answer'>>(toSet(record));
 type RecordElements = Expect<Equal<T.ArrayElement<typeof record>, 1 | 'answer' | true>>;
 type RecordSet = Expect<Equal<T.ConvertedSet<typeof record>, Set<1 | 'answer' | true>>>;
 const withLength = { 0: 'first', length: 2, label: false } as const;
+
 expectType<('first' | 2 | false | undefined)[]>(toArray(withLength));
 expectType<Set<'first' | 2 | false | undefined>>(toSet(withLength));
 // @ts-expect-error length and named values cannot be discarded from a possible plain object.
@@ -31,6 +33,7 @@ expectType<Set<string>>(toSet(withLength));
 type ArrayLikeElements = Expect<Equal<T.ArrayElement<ArrayLike<string>>, string | number | undefined>>;
 type ArrayLikeSet = Expect<Equal<T.ConvertedSet<ArrayLike<string>>, Set<string | number | undefined>>>;
 const ordinaryLength = { length: 'ordinary data', enabled: true } as const;
+
 expectType<('ordinary data' | true)[]>(toArray(ordinaryLength));
 expectType<Set<'ordinary data' | true>>(toSet(ordinaryLength));
 
@@ -40,6 +43,7 @@ expectType<Set<unknown>>(toSet(optional));
 // @ts-expect-error optional iterators can replace the object values.
 expectType<Set<number>>(toSet(optional));
 const absentIterator = { a: 1, [Symbol.iterator]: null } as const;
+
 expectType<(1 | null)[]>(toArray(absentIterator));
 expectType<Set<1 | null>>(toSet(absentIterator));
 expectType<Map<string | typeof Symbol.iterator, 1 | null>>(toMap(absentIterator));
@@ -50,6 +54,7 @@ const mapPairs = [
   [token, 'symbol'],
   [undefined, 'undefined']
 ] as const;
+
 expectType<Map<typeof objectKey | typeof token | undefined, 'object' | 'symbol' | 'undefined'>>(toMap(mapPairs));
 expectType<Map<string, number>>(toMap([['key', 1]]));
 declare const dynamicPairs: unknown[][];
@@ -87,11 +92,6 @@ toArray(1n);
 toArray(token);
 // @ts-expect-error functions are not array-like sources.
 toArray(() => 1);
-// @ts-expect-error boxed strings are not accepted as collection sources.
-toArray(new String('abc'));
-// @ts-expect-error boxed numbers are not accepted as collection sources.
-toSet(new Number(1));
-// @ts-expect-error Dates are not collection sources.
 declare const broadFunction: Function;
 // @ts-expect-error the built-in Function type still describes an unsupported source.
 toArray(broadFunction);
@@ -99,6 +99,11 @@ toArray(broadFunction);
 toSet(broadFunction);
 // @ts-expect-error the built-in Function type is not a map source.
 toMap(broadFunction);
+// @ts-expect-error boxed strings are not accepted as collection sources.
+toArray(new String('abc'));
+// @ts-expect-error boxed numbers are not accepted as collection sources.
+toSet(new Number(1));
+// @ts-expect-error Dates are not collection sources.
 toSet(new Date());
 // @ts-expect-error RegExps are not collection sources.
 toMap(/test/);
@@ -119,6 +124,7 @@ const iterableDate = Object.assign(new Date(), {
     yield ['date', 1] as const;
   }
 });
+
 // @ts-expect-error Dates remain unsupported even when they advertise iterable entries.
 toMap(iterableDate);
 // @ts-expect-error iterable augmentation does not turn a Date into an array source.
@@ -130,6 +136,7 @@ const iterableFunction = Object.assign(() => 1, {
     yield ['function', 1] as const;
   }
 });
+
 // @ts-expect-error functions remain unsupported even when they advertise iterable entries.
 toMap(iterableFunction);
 const iterablePromise = Object.assign(Promise.resolve(1), {
@@ -137,9 +144,11 @@ const iterablePromise = Object.assign(Promise.resolve(1), {
     yield 7;
   }
 });
+
 expectType<number[]>(toArray(iterablePromise));
 expectType<Set<number>>(toSet(iterablePromise));
 const plainThenable = { then: () => 1, catch: () => 2 };
+
 expectType<(() => number)[]>(toArray(plainThenable));
 expectType<Set<() => number>>(toSet(plainThenable));
 

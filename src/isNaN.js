@@ -14,6 +14,8 @@ const getNumberValue = require('./util/getNumberValue');
  */
 function isNaN(value) {
   const number = typeof value === 'number' ? value : getNumberValue(value);
+
   return number !== number;
 }
+
 module.exports = isNaN;

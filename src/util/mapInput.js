@@ -1,4 +1,5 @@
 'use strict';
+
 const collectionInput = require('./collectionInput');
 const isArray = Array.isArray;
 const getOwnPropertyDescriptor = Object.getOwnPropertyDescriptor;
@@ -13,8 +14,10 @@ function* mapInput(value) {
     ) {
       throw new TypeError('toMap entries must be two-element arrays with both elements present.');
     }
+
     // Snapshot the original getters once, in key/value order, before native Map insertion.
     yield [pair[0], pair[1]];
   }
 }
+
 module.exports = mapInput;

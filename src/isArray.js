@@ -1,4 +1,5 @@
 const nativeIsArray = Array.isArray;
+
 /**
  * Checks whether a value is an array, including from another realm.
  *
@@ -15,4 +16,5 @@ const nativeIsArray = Array.isArray;
 function isArray(value) {
   return nativeIsArray(value);
 }
+
 module.exports = isArray;

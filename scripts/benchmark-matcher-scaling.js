@@ -1,20 +1,25 @@
 'use strict';
+
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { performance } = require('node:perf_hooks');
+
 if (process.argv[2] === '--worker') {
   const T = require('./load-benchmark-library')(process.argv[3]);
   const items = Number(process.argv[4]);
   const values = Array.from({ length: items }, () => 1);
+
   values[items - 1] = 'mismatch';
   const start = performance.now();
   const result = T.isArrayOf(values, 'number');
   const matchMilliseconds = performance.now() - start;
+
   console.log(JSON.stringify({ items, matchMilliseconds, result }));
 } else {
   const baseline = process.argv[2];
   const updated = process.argv[3] || path.join(__dirname, '..');
   const results = [];
+
   for (const [label, root] of baseline
     ? [
         ['baseline', baseline],
@@ -26,6 +31,7 @@ if (process.argv[2] === '--worker') {
         encoding: 'utf8',
         timeout: 5000
       });
+
       results.push(
         r.error?.code === 'ETIMEDOUT'
           ? { label, items, timeoutMilliseconds: 5000 }
@@ -35,6 +41,7 @@ if (process.argv[2] === '--worker') {
       );
     }
   }
+
   if (results.some((result) => result.error)) process.exitCode = 1;
   console.log(
     JSON.stringify(

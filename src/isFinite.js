@@ -19,4 +19,5 @@ const nativeCheck =
 function isFinite(value) {
   return nativeCheck(typeof value === 'number' ? value : getNumberValue(value));
 }
+
 module.exports = isFinite;

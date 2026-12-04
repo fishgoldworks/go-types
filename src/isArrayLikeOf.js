@@ -1,5 +1,6 @@
 const getArrayLikeLength = require('./util/getArrayLikeLength');
 const compileTypeMatcher = require('./util/compileTypeMatcher');
+
 /**
  * Checks whether an array-like value contains only items matching a type-name string or predicate.
  *
@@ -23,8 +24,17 @@ const compileTypeMatcher = require('./util/compileTypeMatcher');
 function isArrayLikeOf(value, matcher) {
   const check = compileTypeMatcher(matcher);
   const length = getArrayLikeLength(value);
-  if (length === undefined) return false;
-  for (let index = 0; index < length; index++) if (!check(value[index])) return false;
+
+  if (length === undefined) {
+    return false;
+  }
+
+  for (let index = 0; index < length; index++)
+    if (!check(value[index])) {
+      return false;
+    }
+
   return true;
 }
+
 module.exports = isArrayLikeOf;

@@ -35,12 +35,23 @@ var collections = [
 
 // Only the native receiver check can fail here: the private callback does no work.
 function ignore() {}
+
 function isCollection(value, kind) {
-  if (kind.has) return kind.check(value);
-  if (kind.brand) return hasNativeBrand(value, kind.brand);
-  if (!kind.forEach) return false;
+  if (kind.has) {
+    return kind.check(value);
+  }
+
+  if (kind.brand) {
+    return hasNativeBrand(value, kind.brand);
+  }
+
+  if (!kind.forEach) {
+    return false;
+  }
+
   try {
     kind.forEach.call(value, ignore);
+
     return true;
   } catch (error) {
     return false;
@@ -49,8 +60,10 @@ function isCollection(value, kind) {
 
 function collectionReferences(value) {
   var references = [];
+
   for (var index = 0; index < collections.length; index++) {
     var kind = collections[index];
+
     if (!isCollection(value, kind)) continue;
     if (!kind.forEach) throw new TypeError('Native ' + kind.name + ' traversal is unavailable in this runtime.');
     // Copy native references without evaluating the referenced objects. Entry
@@ -61,6 +74,7 @@ function collectionReferences(value) {
     });
     break;
   }
+
   return references;
 }
 
@@ -68,10 +82,13 @@ function collectionReferences(value) {
 // hidden own shadows. Symbols and non-enumerable properties remain excluded.
 function enumerableKeys(value) {
   var keys = [];
+
   for (var key in value) {
     var descriptor = getOwnPropertyDescriptor(value, key);
+
     if (!descriptor || descriptor.enumerable) keys.push(key);
   }
+
   return keys;
 }
 
@@ -80,10 +97,14 @@ function frame(value) {
 }
 
 function hasCircularReference(value) {
-  if (!isObject(value)) return false;
+  if (!isObject(value)) {
+    return false;
+  }
+
   var active = createReferenceSet();
   var completed = createReferenceSet();
   var stack = [frame(value)];
+
   active.add(value);
 
   // Explicit frames avoid recursive stack growth. Only an active ancestor
@@ -91,6 +112,7 @@ function hasCircularReference(value) {
   while (stack.length > 0) {
     var current = stack[stack.length - 1];
     var child;
+
     if (current.index < current.keys.length) {
       child = current.value[current.keys[current.index++]];
     } else {
@@ -103,15 +125,22 @@ function hasCircularReference(value) {
         stack.pop();
         continue;
       }
+
       child = current.references[current.referenceIndex++];
     }
+
     if (!isObject(child)) continue;
-    if (active.has(child)) return true;
+
+    if (active.has(child)) {
+      return true;
+    }
+
     if (!completed.has(child)) {
       active.add(child);
       stack.push(frame(child));
     }
   }
+
   return false;
 }
 

@@ -23,4 +23,5 @@ const checkNativeBrand =
 function isDataView(value) {
   return checkNativeBrand(value);
 }
+
 module.exports = isDataView;

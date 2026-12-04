@@ -30,13 +30,20 @@ const operations = [
  * @example (() => { const value = {valueOf() {return 1;}}; return unbox(value) === value; })();   // => true
  */
 function unbox(value) {
-  if (!isObject(value)) return value;
+  if (!isObject(value)) {
+    return value;
+  }
+
   for (const operation of operations) {
     const method = operation[0];
+
     if (typeof method !== 'function') continue;
     const check = nativeTypes && nativeTypes[operation[1]];
+
     if (check) {
-      if (check(value)) return method.call(value);
+      if (check(value)) {
+        return method.call(value);
+      }
     } else {
       try {
         return method.call(value);
@@ -46,6 +53,7 @@ function unbox(value) {
       }
     }
   }
+
   return value;
 }
 

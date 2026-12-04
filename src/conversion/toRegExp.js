@@ -6,12 +6,12 @@ const isRegExp = require('../isRegExp');
 /**
  * Converts a pattern and optional flags to a `RegExp`.
  *
- * Uses native `RegExp` syntax and `flags`. May reuse a local `RegExp` object without explicit
- * `flags`; copied expressions start with `lastIndex` zero.
+ * Uses native `RegExp` syntax and `flags`. May reuse a local `RegExp` object when `flags` are
+ * omitted or `undefined`; copied expressions start with `lastIndex` zero.
  *
  * @param {*} [value] The value to convert.
- * @param {*} [flags] Native RegExp flags. Omitted or `undefined` preserves a RegExp input’s flags;
- * explicit flags replace them.
+ * @param {*} [flags] Native `RegExp` flags. Omitted or `undefined` preserves a `RegExp` input’s
+ * flags; explicit flags replace them.
  * @returns {RegExp} A `RegExp`, which may retain input identity under native rules.
  * @throws {*} Invalid patterns or `flags` throw `SyntaxError`. Native coercion, getters and proxy
  * errors propagate unchanged.

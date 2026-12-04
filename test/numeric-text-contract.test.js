@@ -6,8 +6,9 @@ const vm = require('node:vm');
 const Types = require('../index.js');
 const source = require('../scripts/source-test-loader.js')();
 const portableScope = {};
+
 vm.runInNewContext(source, portableScope);
-const backends = [Types, portableScope.Types];
+const backends = [Types, portableScope.goTypes];
 const foreign = vm.createContext({});
 const ForeignNumber = vm.runInContext('Number', foreign);
 const ForeignString = vm.runInContext('String', foreign);
@@ -22,6 +23,7 @@ function classifyBits(high, low) {
   const zero = exponent === 0 && fraction === 0n;
   const integral =
     finite && (zero || (exponent >= 1023 && (exponent >= 1075 || fraction % (1n << BigInt(1075 - exponent)) === 0n)));
+
   return [
     integral,
     integral && exponent < 1076,
@@ -35,6 +37,7 @@ function classifyBits(high, low) {
 
 function binarySamples() {
   const samples = [];
+
   // Signed zero, subnormals, normal boundary, fractional transitions around 1,
   // integer/safe-integer boundaries, largest finite values, infinities and NaNs.
   for (const exponent of [0, 1, 1021, 1022, 1023, 1024, 1074, 1075, 1076, 2046, 2047]) {
@@ -44,26 +47,33 @@ function binarySamples() {
       }
     }
   }
+
   let state = 0x8a060123;
+
   function nextWord() {
     state ^= state << 13;
     state ^= state >>> 17;
     state ^= state << 5;
+
     return state >>> 0;
   }
+
   for (let index = 0; index < 96; index++) samples.push([nextWord(), nextWord()]);
+
   return samples;
 }
 
 test('numeric partitions match binary64 encodings across primitive and boxed representations', () => {
   const view = new DataView(new ArrayBuffer(8));
   const samples = binarySamples();
+
   assert.equal(samples.length, 184);
   for (const [high, low] of samples) {
     view.setUint32(0, high);
     view.setUint32(4, low);
     const value = view.getFloat64(0);
     const expected = classifyBits(high, low);
+
     for (const input of [value, new Number(value), new ForeignNumber(value)]) {
       for (const api of backends) {
         for (const [index, name] of numericNames.entries()) {
@@ -108,6 +118,7 @@ test('numeric text and JSON numeric syntax remain distinct contracts', () => {
     ['1\u0000', false, false],
     ['1px', false, false]
   ];
+
   for (const [text, numeric, json] of cases) {
     for (const input of [text, new String(text), new ForeignString(text)]) {
       for (const api of backends) {
@@ -124,8 +135,10 @@ test('numeric whitespace does not silently broaden the JSON whitespace grammar',
     0xb, 0xc, 0xa0, 0x1680, 0x2000, 0x2001, 0x2002, 0x2003, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009, 0x200a,
     0x2028, 0x2029, 0x202f, 0x205f, 0x3000, 0xfeff
   ];
+
   for (const code of [...jsonWhitespace, ...numericOnlyWhitespace]) {
     const space = String.fromCharCode(code);
+
     for (const api of backends) {
       assert.equal(api.isNumeric(space), false, 'blank U+' + code.toString(16));
       assert.equal(api.isJson(space), false, 'blank U+' + code.toString(16));
@@ -140,6 +153,7 @@ test('numeric whitespace does not silently broaden the JSON whitespace grammar',
 test('numeric and JSON text reject invisible non-whitespace and non-ASCII digit lookalikes', () => {
   for (const code of [0x0085, 0x180e, 0x200b, 0x2060]) {
     const character = String.fromCharCode(code);
+
     for (const text of [character, character + '1', '1' + character]) {
       for (const api of backends) {
         assert.equal(api.isNumeric(text), false, JSON.stringify(text));
@@ -147,6 +161,7 @@ test('numeric and JSON text reject invisible non-whitespace and non-ASCII digit 
       }
     }
   }
+
   for (const text of ['\u0661', '\uff11', '\u22121', '1,5', '1\u00a0000']) {
     for (const api of backends) {
       assert.equal(api.isNumeric(text), false, text);
@@ -158,6 +173,7 @@ test('numeric and JSON text reject invisible non-whitespace and non-ASCII digit 
 test('numeric success describes the represented number, not exact decimal preservation', () => {
   const rounded = Number('9007199254740993');
   const underflow = Number('-1e-400');
+
   assert.equal(rounded, 9007199254740992);
   assert.ok(Object.is(underflow, -0));
   for (const api of backends) {
@@ -175,6 +191,7 @@ test('numeric success describes the represented number, not exact decimal preser
 
 test('primitive bigints remain numeric even beyond Number range, but boxed bigints do not', () => {
   const huge = 10n ** 400n;
+
   assert.equal(Number(huge), Infinity);
   for (const value of [0n, huge, -huge]) {
     for (const api of backends) {
@@ -187,6 +204,7 @@ test('primitive bigints remain numeric even beyond Number range, but boxed bigin
 
 test('text checks read immutable String payloads despite changed prototypes and poisoned hooks', () => {
   let reads = 0;
+
   for (const [text, numeric, json] of [
     ['42', true, true],
     ['{"a":1}', false, true],
@@ -194,6 +212,7 @@ test('text checks read immutable String payloads despite changed prototypes and 
   ]) {
     for (const Constructor of [String, ForeignString]) {
       const input = new Constructor(text);
+
       Object.setPrototypeOf(input, null);
       for (const key of ['valueOf', 'toString', 'toJSON', 'constructor', Symbol.toPrimitive, Symbol.toStringTag]) {
         Object.defineProperty(input, key, {
@@ -203,6 +222,7 @@ test('text checks read immutable String payloads despite changed prototypes and 
           }
         });
       }
+
       Object.freeze(input);
       for (const api of backends) {
         assert.equal(api.isNumeric(input), numeric);
@@ -210,12 +230,14 @@ test('text checks read immutable String payloads despite changed prototypes and 
       }
     }
   }
+
   assert.equal(reads, 0);
 });
 
 test('rejected inputs stay false, not NaN, without consulting coercion or proxy traps', () => {
   let reads = 0;
   const hostile = {};
+
   hostile.self = hostile;
   for (const key of ['valueOf', 'toString', 'toJSON', Symbol.toPrimitive, Symbol.toStringTag]) {
     Object.defineProperty(hostile, key, {
@@ -225,6 +247,7 @@ test('rejected inputs stay false, not NaN, without consulting coercion or proxy 
       }
     });
   }
+
   const traps = {
     get() {
       reads++;
@@ -236,6 +259,7 @@ test('rejected inputs stay false, not NaN, without consulting coercion or proxy 
     }
   };
   const revoked = Proxy.revocable(new String('1'), traps);
+
   revoked.revoke();
   const inputs = [
     undefined,
@@ -249,19 +273,23 @@ test('rejected inputs stay false, not NaN, without consulting coercion or proxy 
     new Proxy(new Number(NaN), traps),
     revoked.proxy
   ];
+
   for (const api of backends) {
     for (const input of inputs) {
       for (const name of [...numericNames, 'isJson']) assert.equal(api[name](input), false, name);
     }
+
     // A true NaN payload remains distinguishable from the rejection sentinel.
     assert.equal(api.isNaN(new Number(NaN)), true);
     assert.equal(api.isNaN(new String('NaN')), false);
   }
+
   assert.equal(reads, 0);
 });
 
 test('captured numeric predicates, payload readers and JSON parser survive later reassignment', () => {
   const scope = vm.createContext({});
+
   vm.runInContext(source, scope);
   vm.runInContext(
     `
@@ -271,7 +299,8 @@ test('captured numeric predicates, payload readers and JSON parser survive later
   `,
     scope
   );
-  const api = scope.Types;
+  const api = scope.goTypes;
+
   assert.equal(api.isInteger(new Number(3)), true);
   assert.equal(api.isSafeInteger(new Number(2 ** 53)), false);
   assert.equal(api.isFloat(new Number(0.5)), true);
@@ -290,12 +319,15 @@ test('JSON distinguishes escaped controls, malformed escapes and permissible str
       assert.equal(api.isJson('"' + String.fromCharCode(code) + '"'), false, 'raw control ' + code);
       assert.equal(api.isJson('"\\u' + code.toString(16).padStart(4, '0') + '"'), true, 'escape ' + code);
     }
+
     for (const escape of ['\\"', '\\\\', '\\/', '\\b', '\\f', '\\n', '\\r', '\\t', '\\uD800', '\\uDC00']) {
       assert.equal(api.isJson('"' + escape + '"'), true, escape);
     }
+
     for (const escape of ['\\x00', '\\v', '\\0', '\\u000g', '\\u{41}', '\\u123']) {
       assert.equal(api.isJson('"' + escape + '"'), false, escape);
     }
+
     for (const character of ['\u2028', '\u2029', '\ufeff', '\ud800', '\udc00', '\ud83d\ude00']) {
       assert.equal(api.isJson('"' + character + '"'), true, JSON.stringify(character));
     }
@@ -315,6 +347,7 @@ test('JSON validity does not assert finite payloads, unique keys, safe magnitude
     ['[1,,2]', false],
     ['/* comment */null', false]
   ];
+
   for (const api of backends) {
     // Repeated mixed success/failure calls must not share parsing state.
     for (let pass = 0; pass < 3; pass++) {

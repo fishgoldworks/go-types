@@ -90,6 +90,7 @@ const rootFragmentResult: boolean = rootDocumentFragment({});
 const namedFragmentResult: boolean = namedDocumentFragment({});
 const namespaceFragmentResult: boolean = Types.isDocumentFragment({});
 const focusedFragmentResult: boolean = isDocumentFragment({});
+
 // @ts-expect-error isFragment has been renamed.
 Types.isFragment({});
 // @ts-expect-error The previous name is not a root export.
@@ -108,6 +109,7 @@ const rootCircularResult: boolean = rootCircular({});
 const namedCircularResult: boolean = namedCircular({});
 const namespaceCircularResult: boolean = Types.isCircular({});
 const focusedCircularResult: boolean = isCircular({});
+
 // @ts-expect-error isCyclic has been renamed.
 Types.isCyclic({});
 // @ts-expect-error The previous name is not a root export.

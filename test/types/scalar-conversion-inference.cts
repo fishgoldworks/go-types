@@ -2,15 +2,18 @@ import T = require('go-types');
 import toPlainObject = require('go-types/toPlainObject');
 type IsAny<V> = 0 extends 1 & V ? true : false;
 function expectFalse<V extends false>(): void {}
+
 function expectType<V>(_value: V): void {}
 
 const text: string & { readonly length: number } = '{"a":1}';
+
 // @ts-expect-error Strings, including intersections, are not conversion sources.
 toPlainObject(text);
 expectType<never>(null as unknown as T.ConvertedPlainObject<string>);
 const symbol = Symbol('field');
 const input = { a: 1, [symbol]: 'text' } as const;
 const copied = toPlainObject(input);
+
 expectType<1 | undefined>(copied.a);
 expectType<'text' | undefined>(copied[symbol]);
 // @ts-expect-error a declared field may be non-enumerable and omitted.
@@ -20,6 +23,7 @@ const pairs = [
   ['a', 1],
   ['b', 2]
 ] as const;
+
 expectType<Partial<Record<'a' | 'b', 1 | 2>>>(T.toPlainObject(pairs));
 expectType<Partial<Record<'a', number>>>(toPlainObject([['a', 1]]));
 expectType<Record<string | symbol, unknown>>(toPlainObject(new Map<string, number>()));
@@ -60,10 +64,6 @@ toPlainObject(new Number(1));
 toPlainObject(new Date());
 // @ts-expect-error functions are unsupported.
 toPlainObject(() => 1);
-// @ts-expect-error numeric entry keys are unsupported.
-toPlainObject(new Map([[1, 'a']]));
-// @ts-expect-error malformed pairs are unsupported.
-toPlainObject([['a', 1, 2]] as const);
 declare const broadFunction: Function;
 // @ts-expect-error the built-in Function type is not a plain object source.
 toPlainObject(broadFunction);
@@ -75,6 +75,10 @@ const callableEntries = Object.assign(broadFunction, {
 
 // @ts-expect-error an entry iterator does not make a function a valid source.
 toPlainObject(callableEntries);
+// @ts-expect-error numeric entry keys are unsupported.
+toPlainObject(new Map([[1, 'a']]));
+// @ts-expect-error malformed pairs are unsupported.
+toPlainObject([['a', 1, 2]] as const);
 // @ts-expect-error ordinary arrays are unsupported.
 toPlainObject([1, 2]);
 // @ts-expect-error missing pair values are unsupported.
@@ -89,6 +93,7 @@ void T.toDate(Object.assign(new Date(0), { label: 'kept' })).label;
 
 // Omitted own properties can expose inherited Object.prototype values.
 const hiddenToString = Object.defineProperty({ toString: 1 }, 'toString', { enumerable: false });
+
 // @ts-expect-error an omitted numeric property can expose the inherited function.
 expectType<number | undefined>(toPlainObject(hiddenToString).toString);
 // @ts-expect-error an empty collection does not create its declared key.

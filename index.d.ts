@@ -40,6 +40,7 @@ type BoxedBigInt = typeof globalThis extends { BigInt: { prototype: infer Boxed 
 /** An omitted own key can reveal one of the ordinary object's inherited properties. */
 type PlainObjectPrototypeKey =
   keyof Object | '__proto__' | '__defineGetter__' | '__defineSetter__' | '__lookupGetter__' | '__lookupSetter__';
+
 /** Explicit prototype members keep unknown values uncallable on older compilers. */
 interface UnknownPlainObject
   extends Record<keyof Object, unknown>, Partial<Record<Exclude<PlainObjectPrototypeKey, keyof Object>, unknown>> {
@@ -77,6 +78,7 @@ type CollectionSourceInput<T> = unknown extends T
         ? T
         : never;
 type SetInput<T> = T extends null | undefined ? T : CollectionSourceInput<T>;
+
 /** Fixed tuples must have two items. Runtime validates dynamic arrays, unknown entries, and own indices. */
 type MapEntryInput<T> = unknown extends T
   ? T
@@ -99,6 +101,7 @@ type MapInput<T> = unknown extends T
         : T
       : never;
 type RecordValues<T> = keyof T extends never ? unknown : T[keyof T];
+
 /** A numeric length may describe a non-plain array-like with missing indexed properties. */
 type CollectionRecordValues<T> =
   | RecordValues<T>
@@ -109,6 +112,7 @@ declare namespace Types {
   type TypeName = 'undefined' | 'object' | 'boolean' | 'number' | 'bigint' | 'string' | 'symbol' | 'function';
   type TypeGuard<T> = (value: unknown) => value is T;
   type TypeMatcher = TypeName | ((this: undefined, value: unknown) => unknown);
+
   /** Common structural surface; includes number and bigint typed arrays, not DataView.
    * Specific element-type guards are intentionally outside this API. */
   interface TypedArray extends ArrayBufferView {
@@ -116,6 +120,7 @@ declare namespace Types {
     readonly BYTES_PER_ELEMENT: number;
     [index: number]: number | bigint;
   }
+
   /**
    * Checks whether a value is exactly `undefined`.
    *
@@ -124,6 +129,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isundefinedvalue
    */
   function isUndefined(value: unknown): value is undefined;
+
   /**
    * Checks whether a value is exactly `null`.
    *
@@ -132,6 +138,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isnullvalue
    */
   function isNull(value: unknown): value is null;
+
   /**
    * Checks whether a value is a primitive boolean or a boxed `Boolean`.
    *
@@ -143,6 +150,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isbooleanvalue
    */
   function isBoolean(value: unknown): boolean;
+
   /**
    * Checks whether a value is a primitive number or a boxed `Number`.
    *
@@ -155,6 +163,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isnumbervalue
    */
   function isNumber(value: unknown): boolean;
+
   /**
    * Checks whether a value is a primitive string or a boxed `String`.
    *
@@ -166,6 +175,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isstringvalue
    */
   function isString(value: unknown): boolean;
+
   /**
    * Checks whether a value is a primitive symbol.
    *
@@ -176,6 +186,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#issymbolvalue
    */
   function isSymbol(value: unknown): value is symbol;
+
   /**
    * Checks whether a value is a primitive bigint.
    *
@@ -186,6 +197,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isbigintvalue
    */
   function isBigInt(value: unknown): value is bigint;
+
   /**
    * Checks whether a value is a primitive rather than an object or function.
    *
@@ -196,6 +208,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isprimitivevalue
    */
   function isPrimitive(value: unknown): value is undefined | null | boolean | number | string | symbol | bigint;
+
   /**
    * Checks whether a value is `null` or `undefined`.
    *
@@ -204,6 +217,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isnullishvalue
    */
   function isNullish(value: unknown): value is null | undefined;
+
   /**
    * Checks whether a value is nullish, an empty string, or an empty supported collection.
    *
@@ -221,6 +235,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isemptyvalue
    */
   function isEmpty(value: unknown): boolean;
+
   /**
    * Checks whether a value is nullish, an empty or whitespace-only string, or a supported collection
    * containing only nullish values.
@@ -239,6 +254,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isblankvalue
    */
   function isBlank(value: unknown): boolean;
+
   /**
    * Checks whether JavaScript treats a value as `true` in a condition.
    *
@@ -247,6 +263,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#istruthyvalue
    */
   function isTruthy(value: unknown): boolean;
+
   /**
    * Checks whether JavaScript treats a value as `false` in a condition.
    *
@@ -255,6 +272,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isfalsyvalue
    */
   function isFalsy(value: unknown): boolean;
+
   /**
    * Checks whether a primitive or boxed number is an integer.
    *
@@ -265,6 +283,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isintegervalue
    */
   function isInteger(value: unknown): boolean;
+
   /**
    * Checks whether a primitive or boxed number is an integer in JavaScript’s safe-integer range.
    *
@@ -276,6 +295,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#issafeintegervalue
    */
   function isSafeInteger(value: unknown): boolean;
+
   /**
    * Checks whether a primitive or boxed number is a finite number with a fractional part.
    *
@@ -287,6 +307,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isfloatvalue
    */
   function isFloat(value: unknown): boolean;
+
   /**
    * Checks whether a primitive or boxed number is a finite number.
    *
@@ -297,6 +318,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isfinitevalue
    */
   function isFinite(value: unknown): boolean;
+
   /**
    * Checks whether a primitive or boxed number is positive or negative infinity.
    *
@@ -308,6 +330,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isinfinitevalue
    */
   function isInfinite(value: unknown): boolean;
+
   /**
    * Checks whether a primitive or boxed number is `NaN`.
    *
@@ -318,6 +341,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isnanvalue
    */
   function isNaN(value: unknown): boolean;
+
   /**
    * Checks whether a value is a finite number, a bigint, or non-blank numeric text.
    *
@@ -330,6 +354,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isnumericvalue
    */
   function isNumeric(value: unknown): boolean;
+
   /**
    * Checks whether a value is a non-null object or function.
    *
@@ -338,6 +363,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isobjectvalue
    */
   function isObject(value: unknown): boolean;
+
   /**
    * Checks whether a value has a null or ordinary `Object` prototype.
    *
@@ -350,6 +376,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isplainobjectvalue
    */
   function isPlainObject(value: unknown): boolean;
+
   /**
    * Checks whether a value contains a circular reference through enumerable string-keyed properties,
    * Map keys and values, or Set members.
@@ -367,6 +394,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#iscircularvalue
    */
   function isCircular(value: unknown): boolean;
+
   /**
    * Checks whether a value exposes a synchronous iterator method.
    *
@@ -379,6 +407,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isiterablevalue
    */
   function isIterable(value: unknown): boolean;
+
   /**
    * Checks whether a value is an array, including from another realm.
    *
@@ -390,6 +419,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isarrayvalue
    */
   function isArray(value: unknown): boolean;
+
   /**
    * Checks whether a value is an array whose items match a type-name string or predicate.
    *
@@ -407,6 +437,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isarrayofvalue-matcher
    */
   function isArrayOf(value: unknown, matcher: TypeMatcher): boolean;
+
   /**
    * Checks whether a non-function value has a valid numeric length.
    *
@@ -420,6 +451,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isarraylikevalue
    */
   function isArrayLike(value: unknown): boolean;
+
   /**
    * Checks whether an array-like value contains only items matching a type-name string or predicate.
    *
@@ -437,6 +469,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isarraylikeofvalue-matcher
    */
   function isArrayLikeOf(value: unknown, matcher: TypeMatcher): boolean;
+
   /**
    * Checks whether a value is an array of length two.
    *
@@ -447,6 +480,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#ispairvalue
    */
   function isPair(value: unknown): boolean;
+
   /**
    * Checks whether a value is a `Map`.
    *
@@ -458,6 +492,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#ismapvalue
    */
   function isMap(value: unknown): boolean;
+
   /**
    * Checks whether a value is a `Set`.
    *
@@ -469,6 +504,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#issetvalue
    */
   function isSet(value: unknown): boolean;
+
   /**
    * Checks whether a value is a `WeakMap`.
    *
@@ -480,6 +516,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isweakmapvalue
    */
   function isWeakMap(value: unknown): boolean;
+
   /**
    * Checks whether a value is a `WeakSet`.
    *
@@ -491,6 +528,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isweaksetvalue
    */
   function isWeakSet(value: unknown): boolean;
+
   /**
    * Checks whether JavaScript reports a value as a function.
    *
@@ -501,6 +539,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isfunctionvalue
    */
   function isFunction(value: unknown): boolean;
+
   /**
    * Checks whether a value is a `Date`, valid or invalid.
    *
@@ -509,6 +548,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isdatevalue
    */
   function isDate(value: unknown): boolean;
+
   /**
    * Checks whether a value is a `Date` with a finite timestamp.
    *
@@ -517,6 +557,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isvaliddatevalue
    */
   function isValidDate(value: unknown): boolean;
+
   /**
    * Checks whether a value is a `Date` with a `NaN` timestamp.
    *
@@ -525,6 +566,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isinvaliddatevalue
    */
   function isInvalidDate(value: unknown): boolean;
+
   /**
    * Checks whether a value is a `RegExp` object.
    *
@@ -533,6 +575,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isregexpvalue
    */
   function isRegExp(value: unknown): boolean;
+
   /**
    * Checks whether a value passes the local native `Promise` instance check.
    *
@@ -547,6 +590,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#ispromisevalue
    */
   function isPromise(value: unknown): boolean;
+
   /**
    * Checks whether a value is an object or function with a callable `then` method.
    *
@@ -560,6 +604,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#ispromiselikevalue
    */
   function isPromiseLike(value: unknown): boolean;
+
   /**
    * Checks whether a value is recognised as an error by the available native check or fallback.
    *
@@ -573,6 +618,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#iserrorvalue
    */
   function isError(value: unknown): boolean;
+
   /**
    * Checks whether a value is an instance of the local DOM `Node` constructor.
    *
@@ -587,6 +633,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isnodevalue
    */
   function isNode(value: unknown): boolean;
+
   /**
    * Checks whether a value is an instance of the local DOM `Element` constructor.
    *
@@ -601,6 +648,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#iselementvalue
    */
   function isElement(value: unknown): boolean;
+
   /**
    * Checks whether a value is an instance of the local DOM `DocumentFragment` constructor.
    *
@@ -615,17 +663,19 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isdocumentfragmentvalue
    */
   function isDocumentFragment(value: unknown): boolean;
+
   /**
-   * Checks whether a value is a `ArrayBuffer`.
+   * Checks whether a value is an `ArrayBuffer`.
    *
    * Checks identity rather than memory usability; supports foreign instances and rejects proxies.
    * Returns `false` when the local native detection capability is unavailable.
    *
    * @param value The value to check.
-   * @returns `true` if the value is a `ArrayBuffer`; otherwise `false`.
+   * @returns `true` if the value is an `ArrayBuffer`; otherwise `false`.
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isarraybuffervalue
    */
   function isArrayBuffer(value: unknown): boolean;
+
   /**
    * Checks whether a value is a `SharedArrayBuffer`.
    *
@@ -639,6 +689,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#issharedarraybuffervalue
    */
   function isSharedArrayBuffer(value: unknown): boolean;
+
   /**
    * Checks whether a value is a native typed array or `DataView`.
    *
@@ -651,6 +702,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isarraybufferviewvalue
    */
   function isArrayBufferView(value: unknown): boolean;
+
   /**
    * Checks whether a value is a native typed array, including a Node.js `Buffer`.
    *
@@ -665,6 +717,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#istypedarrayvalue
    */
   function isTypedArray(value: unknown): boolean;
+
   /**
    * Checks whether a value is a `DataView`.
    *
@@ -676,12 +729,12 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isdataviewvalue
    */
   function isDataView(value: unknown): boolean;
+
   /**
    * Checks whether a value exposes an asynchronous iterator method.
    *
-   * Does not invoke the method. Returns `false` without inspecting the value when
-   * `Symbol.asyncIterator` is unavailable. Returns `false` without inspecting the input when
-   * `Symbol` itself or `Symbol.asyncIterator` is unavailable.
+   * Does not invoke the method. Returns `false` without inspecting the input when `Symbol` or
+   * `Symbol.asyncIterator` is unavailable.
    *
    * @param value The value to check.
    * @returns `true` if the async-iterator symbol is available and the value has a callable
@@ -690,6 +743,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isasynciterablevalue
    */
   function isAsyncIterable(value: unknown): boolean;
+
   /**
    * Checks whether a value is an object or function with a callable `next` method.
    *
@@ -702,6 +756,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isiteratorlikevalue
    */
   function isIteratorLike(value: unknown): boolean;
+
   /**
    * Checks whether a value is neither `null` nor `undefined`.
    *
@@ -710,6 +765,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isnotnullishvalue
    */
   function isNotNullish<T>(value: T): value is NonNullable<T>;
+
   /**
    * Checks whether primitive or boxed string text is valid JSON.
    *
@@ -722,6 +778,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isjsonvalue
    */
   function isJson(value: unknown): boolean;
+
   /**
    * Checks whether a value is a native Set whose items match a type-name string or predicate.
    *
@@ -741,6 +798,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#issetofvalue-matcher
    */
   function isSetOf(value: unknown, matcher: TypeMatcher): boolean;
+
   /**
    * Checks whether a value is a native Map whose keys and values match their type-name strings or
    * predicates.
@@ -762,6 +820,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#ismapofvalue-keymatcher-valuematcher
    */
   function isMapOf(value: unknown, keyMatcher: TypeMatcher, valueMatcher: TypeMatcher): boolean;
+
   /** Iteration takes precedence. Otherwise include all declared record values, including symbols and length.
    * Numeric-length shapes can also be non-plain array-likes with holes. Optional iterators remain unknown.
    */
@@ -775,6 +834,7 @@ declare namespace Types {
             : unknown
           : CollectionRecordValues<T>
         : unknown;
+
   /** Iterables supply entries; records preserve symbol keys and stringify numeric keys.
    * Types cannot prove plainness, property enumerability, or the absence of a possible iterator.
    */
@@ -794,8 +854,10 @@ declare namespace Types {
             ? Map<string | Extract<keyof T, symbol>, RecordValues<T>>
             : Map<unknown, unknown>
           : Map<unknown, unknown>;
+
   /** Sets use the same source-value inference as arrays. Nullish sources produce empty sets. */
   type ConvertedSet<T> = Set<ArrayElement<T>>;
+
   /** Fresh plain-object results: inferred properties are optional because copying can omit them. */
   type ConvertedPlainObject<T> = T extends string
     ? never
@@ -821,13 +883,14 @@ declare namespace Types {
    * @param value The value to convert.
    * @returns A new shallow array containing iterable items, plain object property values or indexed
    * array-like values.
-   * @throws TypeError for nullish or unsupported input, malformed iterators or invalid array-like
-   * lengths. Oversized array results can throw RangeError. Getter, proxy and iterator errors
-   * propagate. Missing native Array.from throws before conversion; object copying requires
+   * @throws `TypeError` for nullish or unsupported input, malformed iterators or invalid array-like
+   * lengths. Oversized array results can throw `RangeError`. Getter, proxy and iterator errors
+   * propagate. Missing native `Array.from` throws before conversion; object copying requires
    * symbol-enumeration support.
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#toarrayvalue
    */
   function toArray<T>(value: T & CollectionSourceInput<T>): ArrayElement<T>[];
+
   /**
    * Converts a value to a primitive bigint using native conversion.
    *
@@ -842,6 +905,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#tobigintvalue
    */
   function toBigInt(value?: unknown): bigint;
+
   /**
    * Converts a value to a boolean using JavaScript truthiness.
    *
@@ -852,6 +916,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#tobooleanvalue
    */
   function toBoolean(value?: unknown): boolean;
+
   /**
    * Converts a value to a `Date`, returning existing `Date` objects unchanged. The result can be
    * invalid.
@@ -866,6 +931,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#todatevalue
    */
   function toDate(value?: unknown): Date;
+
   /**
    * Converts a value to a number and truncates it towards zero.
    *
@@ -878,6 +944,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#tointegervalue
    */
   function toInteger(value?: unknown): number;
+
   /**
    * Serialises a value to JSON text using native `JSON.stringify` behaviour.
    *
@@ -895,6 +962,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#tojsonvalue-replacer-space
    */
   function toJson(value?: unknown, replacer?: JsonReplacer, space?: string | number): string | undefined;
+
   /**
    * Converts a value to a primitive number using JavaScript’s `Number` conversion.
    *
@@ -908,6 +976,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#tonumbervalue
    */
   function toNumber(value?: unknown): number;
+
   /**
    * Creates a plain object from key/value pairs, or makes a shallow copy of an existing plain
    * object.
@@ -919,13 +988,14 @@ declare namespace Types {
    * @param value The value to convert.
    * @returns A fresh ordinary object containing the copied enumerable properties or supplied
    * entries.
-   * @throws Unsupported inputs, malformed entry pairs and unsupported keys throw TypeError. Getter,
-   * proxy and iterator errors propagate without replacement.
+   * @throws Unsupported inputs, malformed entry pairs and unsupported keys throw `TypeError`.
+   * Getter, proxy and iterator errors propagate without replacement.
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#toplainobjectvalue
    */
   function toPlainObject<Key extends string | symbol, Value, Input = unknown>(
     value: Iterable<readonly [Key, Value]> & Input & (Input extends UnsupportedConversionObject ? never : unknown)
   ): PlainObjectProperties<Record<Key, Value>>;
+
   /**
    * Creates a plain object from key/value pairs, or makes a shallow copy of an existing plain
    * object.
@@ -937,8 +1007,8 @@ declare namespace Types {
    * @param value The value to convert.
    * @returns A fresh ordinary object containing the copied enumerable properties or supplied
    * entries.
-   * @throws Unsupported inputs, malformed entry pairs and unsupported keys throw TypeError. Getter,
-   * proxy and iterator errors propagate without replacement.
+   * @throws Unsupported inputs, malformed entry pairs and unsupported keys throw `TypeError`.
+   * Getter, proxy and iterator errors propagate without replacement.
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#toplainobjectvalue
    */
   function toPlainObject<T>(value: T & PlainObjectInput<T>): ConvertedPlainObject<T>;
@@ -956,6 +1026,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#tostringvalue
    */
   function toString(value?: unknown): string;
+
   /**
    * Converts a value to a primitive symbol, preserving existing symbols and unboxing `Symbol`
    * wrappers.
@@ -972,60 +1043,64 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#tosymbolvalue
    */
   function toSymbol(value?: unknown): symbol;
+
   /**
-   * Converts a plain object or iterable of key/value pairs to a new Map.
+   * Converts a plain object or iterable of key/value pairs to a new `Map`.
    *
    * Plain object entries come from own enumerable properties with string or symbol keys. Iterable
    * pairs must be exact two-element arrays with both own indices present. Duplicate keys keep their
-   * first position and take the last value. Nullish input creates an empty Map. Requires native
+   * first position and take the last value. Nullish input creates an empty `Map`. Requires native
    * `Map`; missing support throws before inspecting the input.
    *
    * @param value The value to convert.
-   * @returns A new Map containing a plain object's own enumerable properties as entries, or the
-   * supplied key/value pairs. Omitted or nullish input produces an empty Map.
-   * @throws TypeError for unsupported input, malformed iterators or entry pairs that are not exact
+   * @returns A new `Map` containing a plain object's own enumerable properties as entries, or the
+   * supplied key/value pairs. Omitted or nullish input produces an empty `Map`.
+   * @throws `TypeError` for unsupported input, malformed iterators or entry pairs that are not exact
    * two-element arrays with both own indices. Getter, proxy and iterator errors propagate. Entry
-   * validation errors close the outer iterator. Missing native Map throws before conversion; object
-   * copying requires symbol-enumeration support.
+   * validation errors close the outer iterator. Missing native `Map` throws before conversion;
+   * object copying requires symbol-enumeration support.
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#tomapvalue
    */
   function toMap<Key, Value>(value: readonly (readonly [Key, Value])[]): Map<Key, Value>;
+
   /**
-   * Converts a plain object or iterable of key/value pairs to a new Map.
+   * Converts a plain object or iterable of key/value pairs to a new `Map`.
    *
    * Plain object entries come from own enumerable properties with string or symbol keys. Iterable
    * pairs must be exact two-element arrays with both own indices present. Duplicate keys keep their
-   * first position and take the last value. Nullish input creates an empty Map. Requires native
+   * first position and take the last value. Nullish input creates an empty `Map`. Requires native
    * `Map`; missing support throws before inspecting the input.
    *
    * @param value The value to convert.
-   * @returns A new Map containing a plain object's own enumerable properties as entries, or the
-   * supplied key/value pairs. Omitted or nullish input produces an empty Map.
-   * @throws TypeError for unsupported input, malformed iterators or entry pairs that are not exact
+   * @returns A new `Map` containing a plain object's own enumerable properties as entries, or the
+   * supplied key/value pairs. Omitted or nullish input produces an empty `Map`.
+   * @throws `TypeError` for unsupported input, malformed iterators or entry pairs that are not exact
    * two-element arrays with both own indices. Getter, proxy and iterator errors propagate. Entry
-   * validation errors close the outer iterator. Missing native Map throws before conversion; object
-   * copying requires symbol-enumeration support.
+   * validation errors close the outer iterator. Missing native `Map` throws before conversion;
+   * object copying requires symbol-enumeration support.
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#tomapvalue
    */
   function toMap<T = unknown>(value?: T & MapInput<T>): ConvertedMap<T>;
+
   /**
    * Converts a synchronous iterable, plain object or supported array-like input to a new shallow
-   * Set.
+   * `Set`.
    *
    * Copies iterable values, values from own enumerable string and symbol properties, or supported
    * array-like indices. Lengths must be numeric safe integers at least zero. Nullish input creates
-   * an empty Set; unsupported inputs throw. Requires native `Set`, independently of `Array.from`;
+   * an empty `Set`; unsupported inputs throw. Requires native `Set`, independently of `Array.from`;
    * missing support throws before inspecting the input.
    *
    * @param value The value to convert.
-   * @returns A new Set of iterable items, plain object property values or indexed array-like values,
-   * or an empty Set for omitted or nullish input.
-   * @throws TypeError for unsupported input, malformed iterators or invalid array-like lengths.
-   * Getter, proxy and iterator errors propagate. Missing native Set throws before conversion; object
-   * copying requires symbol-enumeration support.
+   * @returns A new `Set` of iterable items, plain object property values or indexed array-like
+   * values, or an empty `Set` for omitted or nullish input.
+   * @throws `TypeError` for unsupported input, malformed iterators or invalid array-like lengths.
+   * Getter, proxy and iterator errors propagate. Missing native `Set` throws before conversion;
+   * object copying requires symbol-enumeration support.
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#tosetvalue
    */
   function toSet<T = unknown>(value?: T & SetInput<T>): ConvertedSet<T>;
+
   /** Primitive wrapper result; objects and nullish values retain identity. */
   type Boxed<T> = unknown extends T
     ? object | null | undefined
@@ -1044,6 +1119,7 @@ declare namespace Types {
                 : T extends object
                   ? T
                   : object;
+
   /** Structural object types cannot prove wrapper brands or available unboxing intrinsics. */
   type Unboxed<T> = T extends string | number | boolean | symbol | bigint | null | undefined
     ? T
@@ -1064,6 +1140,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#boxvalue
    */
   function box(): undefined;
+
   /**
    * Wraps non-nullish primitives in their native wrapper objects, preserving objects and nullish
    * values.
@@ -1077,6 +1154,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#boxvalue
    */
   function box<T>(value: T): Boxed<T>;
+
   /**
    * Extracts the primitive value from a wrapper object, leaving other values unchanged.
    *
@@ -1089,6 +1167,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#unboxvalue
    */
   function unbox(): undefined;
+
   /**
    * Extracts the primitive value from a wrapper object, leaving other values unchanged.
    *
@@ -1101,14 +1180,15 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#unboxvalue
    */
   function unbox<T>(value: T): Unboxed<T>;
+
   /**
    * Converts a pattern and optional flags to a `RegExp`.
    *
-   * Uses native `RegExp` syntax and `flags`. May reuse a local `RegExp` object without explicit
-   * `flags`; copied expressions start with `lastIndex` zero.
+   * Uses native `RegExp` syntax and `flags`. May reuse a local `RegExp` object when `flags` are
+   * omitted or `undefined`; copied expressions start with `lastIndex` zero.
    *
    * @param value The value to convert.
-   * @param flags Native RegExp flags. Omitted or `undefined` preserves a RegExp input’s flags;
+   * @param flags Native `RegExp` flags. Omitted or `undefined` preserves a `RegExp` input’s flags;
    * explicit flags replace them.
    * @returns A `RegExp`, which may retain input identity under native rules.
    * @throws Invalid patterns or `flags` throw `SyntaxError`. Native coercion, getters and proxy
@@ -1116,6 +1196,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#toregexpvalue-flags
    */
   function toRegExp(value?: unknown, flags?: string): RegExp;
+
   /**
    * Converts a value to a native `Promise`, adopting thenables and preserving ordinary local
    * promises.
@@ -1130,6 +1211,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#topromisevalue
    */
   function toPromise(): Promise<undefined>;
+
   /**
    * Converts a value to a native `Promise`, adopting thenables and preserving ordinary local
    * promises.
@@ -1144,6 +1226,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#topromisevalue
    */
   function toPromise<T>(value: T): Promise<Awaited<T>>;
+
   /**
    * Parses JSON text into a JavaScript value using native `JSON.parse` behaviour.
    *
@@ -1161,6 +1244,7 @@ declare namespace Types {
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#parsejsonvalue-reviver
    */
   function parseJson(value: unknown, reviver?: JsonReviver | null): unknown;
+
   /**
    * Returns an existing array unchanged or wraps a supplied value as one item. Without arguments,
    * returns an empty array.
@@ -1170,14 +1254,15 @@ declare namespace Types {
    * element and readonly tuple types; broad `object` and `unknown` inputs remain conservative. A
    * preserved array is not a copy.
    *
-   * @param value The value to normalise. Omit to create an empty array; explicit undefined or null
-   * remains one item.
+   * @param value The value to normalise. Omit to create an empty array; explicit `undefined` or
+   * `null` remains one item.
    * @returns A new empty array when no value is supplied; otherwise the original array or a new
    * array containing the supplied value.
    * @throws Native `Array.isArray` errors propagate, including `TypeError` for revoked proxies.
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#ensurearrayvalue
    */
   function ensureArray<T = unknown>(): T[];
+
   /**
    * Returns an existing array unchanged or wraps a supplied value as one item. Without arguments,
    * returns an empty array.
@@ -1187,46 +1272,48 @@ declare namespace Types {
    * element and readonly tuple types; broad `object` and `unknown` inputs remain conservative. A
    * preserved array is not a copy.
    *
-   * @param value The value to normalise. Omit to create an empty array; explicit undefined or null
-   * remains one item.
+   * @param value The value to normalise. Omit to create an empty array; explicit `undefined` or
+   * `null` remains one item.
    * @returns A new empty array when no value is supplied; otherwise the original array or a new
    * array containing the supplied value.
    * @throws Native `Array.isArray` errors propagate, including `TypeError` for revoked proxies.
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#ensurearrayvalue
    */
   function ensureArray<T>(value: T): EnsuredArray<T>;
+
   /**
-   * Returns an existing Set unchanged, creates a Set from array items, or treats another supplied
-   * value as one member.
+   * Returns an existing `Set` unchanged, creates a `Set` from array items, or treats another
+   * supplied value as one member.
    *
-   * Without arguments, creates a fresh empty Set; explicit `null` and `undefined` remain members.
-   * Preserves Sets without consuming their members. Array input follows native Set iteration and
-   * equality; other values remain single members. A preserved Set is not a copy.
+   * Without arguments, creates a fresh empty `Set`; explicit `null` and `undefined` remain members.
+   * Preserves Sets without consuming their members. Array input follows native `Set` iteration and
+   * equality; other values remain single members. A preserved `Set` is not a copy.
    *
-   * @param value The value to normalise. Omit to create an empty Set; explicit undefined or null
-   * remains one member.
-   * @returns The original Set, or a new Set containing array items or one supplied member. With no
-   * arguments, a new empty Set.
-   * @throws Missing native Set support throws TypeError before input inspection. Opaque object
+   * @param value The value to normalise. Omit to create an empty `Set`; explicit `undefined` or
+   * `null` remains one member.
+   * @returns The original `Set`, or a new `Set` containing array items or one supplied member. With
+   * no arguments, a new empty `Set`.
+   * @throws Missing native `Set` support throws `TypeError` before input inspection. Opaque object
    * inputs throw when all captured native identity checks are unavailable. Native construction,
    * revoked-proxy and array-iterator errors propagate; native iteration closes when adding a member
    * fails.
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#ensuresetvalue
    */
   function ensureSet<T = unknown>(): Set<T>;
+
   /**
-   * Returns an existing Set unchanged, creates a Set from array items, or treats another supplied
-   * value as one member.
+   * Returns an existing `Set` unchanged, creates a `Set` from array items, or treats another
+   * supplied value as one member.
    *
-   * Without arguments, creates a fresh empty Set; explicit `null` and `undefined` remain members.
-   * Preserves Sets without consuming their members. Array input follows native Set iteration and
-   * equality; other values remain single members. A preserved Set is not a copy.
+   * Without arguments, creates a fresh empty `Set`; explicit `null` and `undefined` remain members.
+   * Preserves Sets without consuming their members. Array input follows native `Set` iteration and
+   * equality; other values remain single members. A preserved `Set` is not a copy.
    *
-   * @param value The value to normalise. Omit to create an empty Set; explicit undefined or null
-   * remains one member.
-   * @returns The original Set, or a new Set containing array items or one supplied member. With no
-   * arguments, a new empty Set.
-   * @throws Missing native Set support throws TypeError before input inspection. Opaque object
+   * @param value The value to normalise. Omit to create an empty `Set`; explicit `undefined` or
+   * `null` remains one member.
+   * @returns The original `Set`, or a new `Set` containing array items or one supplied member. With
+   * no arguments, a new empty `Set`.
+   * @throws Missing native `Set` support throws `TypeError` before input inspection. Opaque object
    * inputs throw when all captured native identity checks are unavailable. Native construction,
    * revoked-proxy and array-iterator errors propagate; native iteration closes when adding a member
    * fails.

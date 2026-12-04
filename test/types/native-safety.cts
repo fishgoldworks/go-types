@@ -5,6 +5,7 @@ function expectType<V>(_value: V): void {}
 
 export function isBooleanSafety(value: Boolean | string) {
   const accepted: boolean = T.isBoolean(value);
+
   if (T.isBoolean(value)) {
     expectType<Boolean | string>(value);
   } else {
@@ -12,11 +13,13 @@ export function isBooleanSafety(value: Boolean | string) {
     // @ts-expect-error a rejected structural/native-looking object is still possible.
     value.toUpperCase();
   }
+
   return accepted;
 }
 
 export function isNumberSafety(value: Number | string) {
   const accepted: boolean = T.isNumber(value);
+
   if (T.isNumber(value)) {
     expectType<Number | string>(value);
   } else {
@@ -24,11 +27,13 @@ export function isNumberSafety(value: Number | string) {
     // @ts-expect-error a rejected structural/native-looking object is still possible.
     value.toUpperCase();
   }
+
   return accepted;
 }
 
 export function isStringSafety(value: String | number) {
   const accepted: boolean = T.isString(value);
+
   if (T.isString(value)) {
     expectType<String | number>(value);
   } else {
@@ -36,11 +41,13 @@ export function isStringSafety(value: String | number) {
     // @ts-expect-error a rejected structural/native-looking object is still possible.
     value.toFixed();
   }
+
   return accepted;
 }
 
 export function isMapSafety(value: Map<string, number> | string) {
   const accepted: boolean = T.isMap(value);
+
   if (T.isMap(value)) {
     expectType<Map<string, number> | string>(value);
   } else {
@@ -48,11 +55,13 @@ export function isMapSafety(value: Map<string, number> | string) {
     // @ts-expect-error a rejected structural/native-looking object is still possible.
     value.toUpperCase();
   }
+
   return accepted;
 }
 
 export function isSetSafety(value: Set<number> | string) {
   const accepted: boolean = T.isSet(value);
+
   if (T.isSet(value)) {
     expectType<Set<number> | string>(value);
   } else {
@@ -60,11 +69,13 @@ export function isSetSafety(value: Set<number> | string) {
     // @ts-expect-error a rejected structural/native-looking object is still possible.
     value.toUpperCase();
   }
+
   return accepted;
 }
 
 export function isWeakMapSafety(value: WeakMap<object, number> | string) {
   const accepted: boolean = T.isWeakMap(value);
+
   if (T.isWeakMap(value)) {
     expectType<WeakMap<object, number> | string>(value);
   } else {
@@ -72,11 +83,13 @@ export function isWeakMapSafety(value: WeakMap<object, number> | string) {
     // @ts-expect-error a rejected structural/native-looking object is still possible.
     value.toUpperCase();
   }
+
   return accepted;
 }
 
 export function isWeakSetSafety(value: WeakSet<object> | string) {
   const accepted: boolean = T.isWeakSet(value);
+
   if (T.isWeakSet(value)) {
     expectType<WeakSet<object> | string>(value);
   } else {
@@ -84,11 +97,13 @@ export function isWeakSetSafety(value: WeakSet<object> | string) {
     // @ts-expect-error a rejected structural/native-looking object is still possible.
     value.toUpperCase();
   }
+
   return accepted;
 }
 
 export function isDateSafety(value: Date | string) {
   const accepted: boolean = T.isDate(value);
+
   if (T.isDate(value)) {
     expectType<Date | string>(value);
   } else {
@@ -96,11 +111,13 @@ export function isDateSafety(value: Date | string) {
     // @ts-expect-error a rejected structural/native-looking object is still possible.
     value.toUpperCase();
   }
+
   return accepted;
 }
 
 export function isRegExpSafety(value: RegExp | string) {
   const accepted: boolean = T.isRegExp(value);
+
   if (T.isRegExp(value)) {
     expectType<RegExp | string>(value);
   } else {
@@ -108,11 +125,13 @@ export function isRegExpSafety(value: RegExp | string) {
     // @ts-expect-error a rejected structural/native-looking object is still possible.
     value.toUpperCase();
   }
+
   return accepted;
 }
 
 export function isArrayBufferSafety(value: ArrayBuffer | string) {
   const accepted: boolean = T.isArrayBuffer(value);
+
   if (T.isArrayBuffer(value)) {
     expectType<ArrayBuffer | string>(value);
   } else {
@@ -120,11 +139,13 @@ export function isArrayBufferSafety(value: ArrayBuffer | string) {
     // @ts-expect-error a rejected structural/native-looking object is still possible.
     value.toUpperCase();
   }
+
   return accepted;
 }
 
 export function isSharedArrayBufferSafety(value: SharedArrayBuffer | string) {
   const accepted: boolean = T.isSharedArrayBuffer(value);
+
   if (T.isSharedArrayBuffer(value)) {
     expectType<SharedArrayBuffer | string>(value);
   } else {
@@ -132,11 +153,13 @@ export function isSharedArrayBufferSafety(value: SharedArrayBuffer | string) {
     // @ts-expect-error a rejected structural/native-looking object is still possible.
     value.toUpperCase();
   }
+
   return accepted;
 }
 
 export function isArrayBufferViewSafety(value: ArrayBufferView | string) {
   const accepted: boolean = T.isArrayBufferView(value);
+
   if (T.isArrayBufferView(value)) {
     expectType<ArrayBufferView | string>(value);
   } else {
@@ -144,11 +167,13 @@ export function isArrayBufferViewSafety(value: ArrayBufferView | string) {
     // @ts-expect-error a rejected structural/native-looking object is still possible.
     value.toUpperCase();
   }
+
   return accepted;
 }
 
 export function isTypedArraySafety(value: T.TypedArray | string) {
   const accepted: boolean = T.isTypedArray(value);
+
   if (T.isTypedArray(value)) {
     expectType<T.TypedArray | string>(value);
   } else {
@@ -156,11 +181,13 @@ export function isTypedArraySafety(value: T.TypedArray | string) {
     // @ts-expect-error a rejected structural/native-looking object is still possible.
     value.toUpperCase();
   }
+
   return accepted;
 }
 
 export function isDataViewSafety(value: DataView | string) {
   const accepted: boolean = T.isDataView(value);
+
   if (T.isDataView(value)) {
     expectType<DataView | string>(value);
   } else {
@@ -168,11 +195,13 @@ export function isDataViewSafety(value: DataView | string) {
     // @ts-expect-error a rejected structural/native-looking object is still possible.
     value.toUpperCase();
   }
+
   return accepted;
 }
 
 export function isArraySafety(value: unknown[] | string) {
   const accepted: boolean = T.isArray(value);
+
   if (T.isArray(value)) {
     expectType<unknown[] | string>(value);
   } else {
@@ -180,11 +209,13 @@ export function isArraySafety(value: unknown[] | string) {
     // @ts-expect-error a rejected structural/native-looking object is still possible.
     value.toUpperCase();
   }
+
   return accepted;
 }
 
 export function isObjectSafety(value: Number | string) {
   const accepted: boolean = T.isObject(value);
+
   if (T.isObject(value)) {
     expectType<Number | string>(value);
   } else {
@@ -192,17 +223,22 @@ export function isObjectSafety(value: Number | string) {
     // @ts-expect-error a rejected structural/native-looking object is still possible.
     value.toUpperCase();
   }
+
   return accepted;
 }
 
 const tagged = Object.assign(new Date(0), { label: 'kept' });
 const wrapper = new Proxy(tagged, {
   get(target, key, receiver) {
-    if (key === Symbol.toPrimitive) return () => 0;
+    if (key === Symbol.toPrimitive) {
+      return () => 0;
+    }
+
     return Reflect.get(target, key, receiver);
   }
 });
 const converted: Date = T.toDate(wrapper);
+
 // @ts-expect-error conversion may construct a Date without structural subtype members.
 T.toDate(wrapper).label.toUpperCase();
 // @ts-expect-error actual Date identity is not established by a generic structural type.

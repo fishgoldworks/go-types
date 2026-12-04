@@ -5,6 +5,7 @@ module.exports = function createCases(T) {
   const objects = [{}, [], null, Object.create(null), new Date(), new Number(1)];
   const numbers = [0, 1.5, NaN, Infinity, -0, new Number(3), {}, '3'];
   const predicate = (value) => typeof value === 'number' || value === null || typeof value === 'string';
+
   return [
     ['Array.isArray / mixed objects', (index) => Array.isArray(objects[index % objects.length])],
     ['isArray / same mixed objects', (index) => T.isArray(objects[index % objects.length])],

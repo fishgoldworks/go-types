@@ -6,8 +6,10 @@ node_modules/
 /package/
 
 # Build staging and temporary files
-/.go-types-build-*/
 .tmp/
+/.go-types-build-*/
+/test.js
+/test2.js
 temp/
 
 # Coverage and local test results
@@ -19,7 +21,3 @@ temp/
 # Editor and operating-system files
 .DS_Store
 /nbproject/
-
-# Local playgrounds
-/test.js
-/test2.js

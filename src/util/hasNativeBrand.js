@@ -7,8 +7,10 @@ function hasNativeBrand(value, method) {
   if (!isObject(value) || typeof method !== 'function') {
     return false;
   }
+
   try {
     method.call(value);
+
     return true;
   } catch (error) {
     return false;

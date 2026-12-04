@@ -1,10 +1,12 @@
 'use strict';
+
 // Run each version in an isolated process with the same input sequences.
 const { performance } = require('node:perf_hooks');
 const { spawnSync } = require('node:child_process');
 const os = require('node:os');
 const rounds = 9;
 const iterations = 30000;
+
 if (process.argv[2] === '--worker') {
   const T = require('./load-benchmark-library')(process.argv[3]);
   const input = [0, 1, 1.5, NaN, Infinity, -0, 42, -2.5];
@@ -28,17 +30,23 @@ if (process.argv[2] === '--worker') {
   ];
   let sink = 0;
   const observations = [];
+
   for (const [name, run] of cases) {
     for (let i = 0; i < 50000; i++) sink += Number(run(i));
     const ns = [];
+
     for (let r = 0; r < rounds; r++) {
       const start = performance.now();
+
       for (let i = 0; i < iterations; i++) sink += Number(run(i));
       ns.push(((performance.now() - start) * 1e6) / iterations);
     }
+
     const sorted = ns.slice().sort((a, b) => a - b);
+
     observations.push({ name, medianNs: sorted[Math.floor(rounds / 2)], samplesNs: ns });
   }
+
   console.log(
     JSON.stringify({
       node: process.version,
@@ -52,9 +60,11 @@ if (process.argv[2] === '--worker') {
   );
 } else {
   const [baseline, updated] = process.argv.slice(2);
+
   if (!baseline || !updated)
     throw Error('Usage: node scripts/benchmark-compare.js <baseline-directory> <updated-directory>');
   const results = [];
+
   // Alternate run order to reduce drift; retain every raw observation.
   for (const round of [0, 1, 2])
     for (const [name, root] of round % 2
@@ -67,15 +77,19 @@ if (process.argv[2] === '--worker') {
           ['updated', updated]
         ]) {
       const result = spawnSync(process.execPath, [__filename, '--worker', root], { encoding: 'utf8', timeout: 500000 });
+
       if (result.status !== 0) throw Error(result.stderr || String(result.error));
       results.push({ name, round, ...JSON.parse(result.stdout) });
     }
+
   const median = (values) => values.sort((a, b) => a - b)[Math.floor(values.length / 2)];
   const comparisons = results[0].observations.map((o, i) => {
     const before = median(results.filter((r) => r.name === 'baseline').map((r) => r.observations[i].medianNs));
     const after = median(results.filter((r) => r.name === 'updated').map((r) => r.observations[i].medianNs));
+
     return { name: o.name, baselineNs: before, updatedNs: after, speedup: before / after };
   });
+
   console.log(
     JSON.stringify(
       {

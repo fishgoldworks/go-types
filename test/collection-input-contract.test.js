@@ -1,4 +1,5 @@
 'use strict';
+
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
@@ -6,10 +7,12 @@ const Types = require('../index.js');
 
 for (const name of ['toArray', 'toSet', 'toMap']) {
   const values = (input) => (name === 'toMap' ? [...Types[name](input).values()] : [...Types[name](input)]);
+
   test(name + ' includes enumerable symbols and treats record length as data', () => {
     const symbol = Symbol('item');
     const object = {};
     const input = { 2: 'two', 1: 'one', a: object, length: 2, [symbol]: 'symbol' };
+
     Object.defineProperty(input, 'hidden', { value: 'hidden' });
     Object.defineProperty(input, Symbol('hidden'), { value: 'hidden' });
     assert.deepEqual(values(input), ['one', 'two', object, 2, 'symbol']);
@@ -18,6 +21,7 @@ for (const name of ['toArray', 'toSet', 'toMap']) {
     assert.deepEqual(values(Object.assign(Object.create(null), { a: 1, b: 2 })), [1, 2]);
     assert.deepEqual(values(vm.runInNewContext('({a:1,b:2})')), [1, 2]);
   });
+
   test(name + ' snapshots symbol keys and observes live enumerability and values', () => {
     const symbol = Symbol('present');
     const added = Symbol('late');
@@ -26,13 +30,16 @@ for (const name of ['toArray', 'toSet', 'toMap']) {
         delete input.b;
         input[symbol] = 3;
         input[added] = 4;
+
         return 1;
       },
       b: 2,
       [symbol]: 0
     };
+
     assert.deepEqual(values(input), [1, 3]);
   });
+
   test(name + ' rejects scalar objects and functions even when given an iterator', () => {
     for (const input of [
       new Date(),
@@ -53,9 +60,11 @@ for (const name of ['toArray', 'toSet', 'toMap']) {
       });
       assert.throws(() => Types[name](input), TypeError);
     }
+
     for (const input of [1, true, Symbol('x'), BigInt(1), Promise.resolve(1), new (class {})()])
       assert.throws(() => Types[name](input), TypeError);
   });
+
   test(name + ' honours a synchronous iterator before record properties', () => {
     let reads = 0;
     const input = {
@@ -64,24 +73,29 @@ for (const name of ['toArray', 'toSet', 'toMap']) {
       },
       get [Symbol.iterator]() {
         reads++;
+
         return function* () {
           assert.equal(this, input);
           yield name === 'toMap' ? ['key', 7] : 7;
         };
       }
     };
+
     assert.deepEqual(values(input), [7]);
     assert.equal(reads, 1);
   });
 }
+
 for (const name of ['toArray', 'toSet']) {
   test(name + ' validates non-plain array-like length once and preserves indexed holes', () => {
     class Container {}
     const input = Object.assign(new Container(), { 0: 'a', 2: 'c' });
     let reads = 0;
+
     Object.defineProperty(input, 'length', {
       get() {
         reads++;
+
         return 3;
       }
     });
@@ -90,15 +104,19 @@ for (const name of ['toArray', 'toSet']) {
     for (const length of [undefined, -1, 1.5, Infinity, NaN, '2', Object(2), 9007199254740992]) {
       assert.throws(() => Types[name](Object.assign(new Container(), { length })), TypeError);
     }
+
     assert.deepEqual([...Types[name](Object.assign(new Container(), { length: 0 }))], []);
   });
+
   test(name + ' uses the same value sources without unboxing or parsing strings', () => {
     assert.deepEqual([...Types[name]('A😀B')], ['A', '😀', 'B']);
     assert.deepEqual([...Types[name](new Map([['a', 1]]))], [['a', 1]]);
     const array = Types[name](Array(2));
+
     assert.deepEqual([...array], name === 'toArray' ? [undefined, undefined] : [undefined]);
   });
 }
+
 test('toMap rejects incomplete, extra, sparse and non-array pairs and closes their iterator', () => {
   for (const pair of [
     [],
@@ -109,6 +127,7 @@ test('toMap rejects incomplete, extra, sparse and non-array pairs and closes the
     { 0: 'a', 1: 1, length: 2 }
   ]) {
     let closed = 0;
+
     function* input() {
       try {
         yield pair;
@@ -116,11 +135,14 @@ test('toMap rejects incomplete, extra, sparse and non-array pairs and closes the
         closed++;
       }
     }
+
     assert.throws(() => Types.toMap(input()), TypeError);
     assert.equal(closed, 1);
   }
+
   assert.deepEqual([...Types.toMap([['a', undefined]])], [['a', undefined]]);
   const key = {};
+
   assert.equal(
     Types.toMap([
       [key, 1],
@@ -138,10 +160,12 @@ for (const name of ['toArray', 'toSet', 'toMap', 'toPlainObject']) {
         a: 1,
         get [Symbol.iterator]() {
           if (++reads > 1) throw Error('iterator read twice');
+
           return method;
         }
       };
       const output = Types[name](input);
+
       assert.equal(reads, 1);
       if (name === 'toMap') {
         assert.equal(output.has(Symbol.iterator), true);
@@ -173,6 +197,7 @@ for (const name of ['toMap', 'toSet']) {
         throw Error('close failed');
       }
     };
+
     try {
       Object.defineProperty(prototype, key, {
         configurable: true,

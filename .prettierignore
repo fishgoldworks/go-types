@@ -8,8 +8,8 @@ node_modules/
 /package/
 
 # Build staging and temporary files
-/.go-types-build-*/
 .tmp/
+/.go-types-build-*/
 temp/
 
 # Coverage and local test results

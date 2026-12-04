@@ -12,6 +12,7 @@ const uncertain = T.unbox(input);
 const promise = T.toPromise(Promise.resolve(3));
 const omitted = T.toPromise();
 const regex = T.toRegExp('a', 'i');
+
 type A = Expect<Equal<typeof boxed, Number>>;
 type B = Expect<Equal<typeof empty, undefined>>;
 type C = Expect<Equal<typeof nullish, null>>;
@@ -23,6 +24,7 @@ type H = Expect<Equal<typeof omitted, Promise<undefined>>>;
 type K = Expect<Equal<typeof regex, RegExp>>;
 // @ts-expect-error structural properties cannot prove a genuine wrapper payload
 const unsafe: number = T.unbox(new Number(3));
+
 // @ts-expect-error omitted input is undefined, not an explicit generic value
 T.toPromise<number>();
 // @ts-expect-error omitted input is undefined
@@ -44,6 +46,7 @@ const boxedBoolId = T.box(booleanId);
 const boxedSymbolId = T.box(symbolId);
 const boxedBigIntId = T.box(bigintId);
 const unboxedId = T.unbox(numberId);
+
 type BrandedNumber = Expect<Equal<typeof boxedId, Number>>;
 type BrandedString = Expect<Equal<typeof boxedTextId, String>>;
 type BrandedBoolean = Expect<Equal<typeof boxedBoolId, Boolean>>;

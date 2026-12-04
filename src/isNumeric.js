@@ -24,12 +24,15 @@ function isNumeric(value) {
   if (isFinite(value) || isBigInt(value)) {
     return true;
   }
+
   if (!isString(value)) {
     return false;
   }
+
   // Read the real string payload instead of invoking user-defined coercion.
   // Whitespace alone does not represent a number.
   var text = stringValueOf.call(value);
+
   return nonSpace.test(text) && isFinite(text * 1);
 }
 

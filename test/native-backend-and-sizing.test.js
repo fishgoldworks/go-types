@@ -1,14 +1,19 @@
 'use strict';
+
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const T = require('../index.js');
 const source = require('../scripts/source-test-loader.js')();
+
 function load(processValue) {
   const scope = { process: processValue };
+
   vm.runInNewContext(source, scope);
-  return scope.Types;
+
+  return scope.goTypes;
 }
+
 for (const [name, create] of [
   [
     'resolver call',
@@ -42,6 +47,7 @@ for (const [name, create] of [
 ]) {
   test('optional native acceleration falls back when ' + name + ' throws', () => {
     const api = load(create());
+
     assert.equal(api.isNumber(new Number(2)), true);
     assert.equal(api.isFinite(new Number(2)), true);
     assert.equal(
@@ -56,6 +62,7 @@ for (const [name, create] of [
     assert.equal(api.isEmpty({}), true);
     assert.equal(api.isBlank({ x: null }), true);
     const error = Error('application callback errors must still propagate');
+
     assert.throws(
       () =>
         api.isArrayOf([1], function () {
@@ -65,6 +72,7 @@ for (const [name, create] of [
     );
   });
 }
+
 const refinements = ['isFinite', 'isInfinite', 'isNaN', 'isInteger', 'isFloat', 'isSafeInteger', 'isNumeric'];
 const payloads = [
   0,
@@ -83,11 +91,13 @@ const payloads = [
   Number.MAX_SAFE_INTEGER + 1
 ];
 const F = load(undefined);
+
 for (const name of refinements) {
   test(name + ' numeric backend preserves public outcomes for native/foreign/altered wrappers', () => {
     for (const payload of payloads) {
       const expected = T[name](payload);
       const foreign = vm.runInNewContext('new Number(value)', { value: payload });
+
       for (const boxed of [new Number(payload), foreign]) {
         Object.setPrototypeOf(boxed, null);
         for (const key of ['valueOf', 'toString', 'constructor', Symbol.toPrimitive, Symbol.toStringTag]) {
@@ -97,13 +107,16 @@ for (const name of refinements) {
             }
           });
         }
+
         for (const api of [T, F]) assert.equal(api[name](boxed), expected);
       }
     }
   });
+
   test(name + ' rejects impostors and native-object proxies without invoking traps', () => {
     let reads = 0;
     const hostile = {};
+
     for (const key of ['valueOf', 'toString', 'constructor', Symbol.toPrimitive, Symbol.toStringTag]) {
       Object.defineProperty(hostile, key, {
         get() {
@@ -112,6 +125,7 @@ for (const name of refinements) {
         }
       });
     }
+
     const proxy = new Proxy(new Number(1), {
       get() {
         reads++;
@@ -123,6 +137,7 @@ for (const name of refinements) {
       }
     });
     const revoked = Proxy.revocable(new Number(1), {});
+
     revoked.revoke();
     for (const value of [
       hostile,
@@ -139,38 +154,46 @@ for (const name of refinements) {
     ]) {
       for (const api of [T, F]) assert.equal(api[name](value), false);
     }
+
     assert.equal(reads, 0);
   });
 }
+
 for (const name of ['isEmpty', 'isBlank']) {
   test(name + ' distinguishes sized containers, synchronous iterables, next-only and async-only inputs', () => {
     let calls = 0;
     const iterator = {
       [Symbol.iterator]() {
         calls++;
+
         return this;
       },
       next() {
         calls++;
+
         return { done: true };
       }
     };
     const asyncOnly = {
       [Symbol.asyncIterator]() {
         calls++;
+
         return this;
       },
       next() {
         calls++;
+
         return Promise.resolve({ done: true });
       }
     };
     const nextOnly = {
       next() {
         calls++;
+
         return { done: true };
       }
     };
+
     for (const value of [iterator, asyncOnly, nextOnly]) assert.throws(() => T[name](value), TypeError);
     assert.equal(calls, 0);
     // Valid lengths take precedence; opaque protocols do not turn into empty dictionaries.
@@ -181,6 +204,7 @@ for (const name of ['isEmpty', 'isBlank']) {
     assert.equal(calls, 0);
   });
 }
+
 for (const discovery of ['missing', 'throws', 'partial']) {
   test('real source import and numeric outcomes with ' + discovery + ' optional backend', () => {
     const { spawnSync } = require('node:child_process');
@@ -212,6 +236,7 @@ for (const discovery of ['missing', 'throws', 'partial']) {
       ],
       { encoding: 'utf8', timeout: 10000 }
     );
+
     assert.equal(child.status, 0, child.stderr);
   });
 }

@@ -23,7 +23,11 @@ const symbolValueOf = nativeSymbol && nativeSymbol.prototype.valueOf;
  */
 function toSymbol(value) {
   if (!nativeSymbol) throw new TypeError('Native Symbol conversion is unavailable in this runtime.');
-  if (typeof value === 'symbol') return value;
+
+  if (typeof value === 'symbol') {
+    return value;
+  }
+
   if (value !== null && typeof value === 'object') {
     try {
       // Unbox genuine Symbol wrappers without running overridden coercion hooks.
@@ -32,6 +36,7 @@ function toSymbol(value) {
       // Not a Symbol wrapper; the native constructor performs description conversion.
     }
   }
+
   return nativeSymbol(value);
 }
 

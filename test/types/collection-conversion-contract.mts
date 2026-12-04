@@ -12,6 +12,7 @@ const set: Set<'answer' | 7 | false> = focusedSet(record);
 const map: Map<string | typeof key, 'answer' | 7 | false> = legacyMap(record);
 const emptySet: Set<unknown> = toSet();
 const emptyMap: Map<unknown, unknown> = toMap(null);
+
 // @ts-expect-error array conversion rejects nullish sources through ESM exports.
 toArray(null);
 // @ts-expect-error set conversion rejects primitive numbers through focused exports.

@@ -1,4 +1,5 @@
 'use strict';
+
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -17,18 +18,21 @@ const metadataExamples = metadata.flatMap((item) => item.examples);
 const sourceExamples = names.flatMap((name) => {
   const source = fs.readFileSync(path.join(root, sourcePath(name)), 'utf8');
   const examples = [...source.matchAll(/^\s*\* @example (.*);\s+\/\/ => (.*)$/gm)];
+
   assert.ok(examples.length, `${name} source JSDoc must contain executable examples`);
+
   return examples.map(([, expression, expected]) => ({
     expression,
     expected,
     requires: metadataExamples.find((example) => example.expression === expression)?.requires || []
   }));
 });
+
 async function load(page, mode, packageDirectory) {
   if (mode === 'source') await page.addScriptTag({ content: require('./source-test-loader.js')() });
   else if (mode === 'esm')
     await page.evaluate(async () => {
-      globalThis.Types = (await import('/bundle.mjs')).default;
+      globalThis.goTypes = (await import('/bundle.mjs')).default;
     });
   else
     await page.addScriptTag({
@@ -38,10 +42,12 @@ async function load(page, mode, packageDirectory) {
       )
     });
 }
+
 async function checkReadmeExample(browser, url, packageDirectory) {
   const readme = fs.readFileSync(path.join(packageDirectory, 'README.md'), 'utf8');
   const pkg = JSON.parse(fs.readFileSync(path.join(packageDirectory, 'package.json'), 'utf8'));
   const prefix = 'https://cdn.jsdelivr.net/npm/' + pkg.name + '@' + pkg.version + '/dist/';
+
   for (const [label, filename] of [
     ['Minified bundle', 'go-types.min.js'],
     ['Readable bundle', 'go-types.js']
@@ -52,15 +58,19 @@ async function checkReadmeExample(browser, url, packageDirectory) {
     );
     assert.ok(fs.existsSync(path.join(packageDirectory, 'dist', filename)), 'Missing documented browser bundle');
   }
+
   const example = /```html\r?\n([\s\S]*?)```/.exec(readme);
+
   assert.ok(example, 'The packaged README must include a script-tag example');
   const sources = [...example[1].matchAll(/<script\s+src="([^"]+)"\s*><\/script>/g)].map((match) => match[1]);
   const scriptUrl = prefix + 'go-types.min.js';
+
   assert.deepEqual(sources, [scriptUrl], 'The example must load the exact candidate version');
   let assertions = 0;
   // Execute the documented expressions once, checking their own expected results.
   const html = example[1].replace(/^(\s*)(.+?);\s*\/\/ => (.+)$/gm, (_, indent, expression, expected) => {
     assertions++;
+
     return (
       indent +
       'if (!Object.is((' +
@@ -72,14 +82,17 @@ async function checkReadmeExample(browser, url, packageDirectory) {
       ');'
     );
   });
+
   assert.ok(assertions > 0, 'The browser example must include checked results');
   const page = await browser.newPage();
   const errors = [];
   let loaded = false;
+
   try {
     page.on('pageerror', (error) => errors.push(error.message));
     await page.route(scriptUrl, (route) => {
       loaded = true;
+
       return route.fulfill({
         path: path.join(packageDirectory, 'dist/go-types.min.js'),
         contentType: 'text/javascript',
@@ -90,16 +103,19 @@ async function checkReadmeExample(browser, url, packageDirectory) {
     await page.setContent(html, { waitUntil: 'load' });
     assert.ok(loaded, 'The README example must request the packaged bundle');
     assert.deepEqual(errors, [], 'The README browser example must execute successfully');
-    assert.equal(await page.evaluate(() => typeof globalThis.Types.isArray), 'function');
+    assert.equal(await page.evaluate(() => typeof globalThis.goTypes.isArray), 'function');
+
     return { assertions, scriptUrl, localCandidate: true };
   } finally {
     await page.close();
   }
 }
+
 async function checkOptionalHostFailure(browser, url, mode, packageDirectory) {
   // Use a fresh page so an earlier successful load or ESM cache cannot conceal
   // a failure while discovering the optional host bridge.
   const page = await browser.newPage();
+
   try {
     await page.goto(url);
     await page.evaluate(() => {
@@ -111,21 +127,24 @@ async function checkOptionalHostFailure(browser, url, mode, packageDirectory) {
     });
     await load(page, mode, packageDirectory);
     const result = await page.evaluate(() => ({
-      loaded: Types.isNumber(new Number(2)),
-      finite: Types.isFinite(new Number(2)),
-      negative: Types.isFinite({}),
-      dictionary: Types.isEmpty({})
+      loaded: goTypes.isNumber(new Number(2)),
+      finite: goTypes.isFinite(new Number(2)),
+      negative: goTypes.isFinite({}),
+      dictionary: goTypes.isEmpty({})
     }));
+
     assert.deepEqual(
       result,
       { loaded: true, finite: true, negative: false, dictionary: true },
       `${mode}: optional host failure must preserve portable behavior`
     );
+
     return result;
   } finally {
     await page.close();
   }
 }
+
 async function checkOptionalApis(browser, url, mode, packageDirectory) {
   let assertions = 0;
   const scenarios = createOptionalApiChecks().scenarios;
@@ -138,27 +157,33 @@ async function checkOptionalApis(browser, url, mode, packageDirectory) {
             path.join(packageDirectory, 'dist', mode === 'umd' ? 'go-types.js' : 'go-types.min.js'),
             'utf8'
           );
+
   for (const missing of scenarios) {
     const page = await browser.newPage();
+
     try {
       await page.goto(url);
       // The child realm loses optional APIs; Playwright's parent realm retains its own dependencies.
       assertions += await page.evaluate(
         async ({ missing, factory, source, bundleUrl, esm }) => {
           const frame = globalThis.document.createElement('iframe');
+
           // Firefox needs a navigated document for dynamic imports in the child realm.
           frame.src = new URL('/capability-frame', bundleUrl).href;
           const loaded = new Promise((resolve) => {
             frame.onload = resolve;
           });
+
           globalThis.document.body.appendChild(frame);
           await loaded;
           const child = frame.contentWindow;
           const checks = child.eval('(' + factory + ')()');
           const held = checks.prepare(missing);
-          if (esm) child.Types = (await child.eval('import(' + JSON.stringify(bundleUrl) + ')')).default;
+
+          if (esm) child.goTypes = (await child.eval('import(' + JSON.stringify(bundleUrl) + ')')).default;
           else child.eval(source);
-          return checks.check(child.Types, missing, held);
+
+          return checks.check(child.goTypes, missing, held);
         },
         {
           missing,
@@ -176,8 +201,10 @@ async function checkOptionalApis(browser, url, mode, packageDirectory) {
       await page.close();
     }
   }
+
   return { scenarios: scenarios.length, assertions };
 }
+
 async function verifyBrowser(packageDirectory, { sourceOnly = false } = {}) {
   const server = http.createServer((request, response) => {
     response.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
@@ -190,49 +217,62 @@ async function verifyBrowser(packageDirectory, { sourceOnly = false } = {}) {
       response.end('<!doctype html><html><body></body></html>');
     }
   });
+
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const engines = [];
+
   try {
     const modes = sourceOnly ? ['source'] : ['umd', 'umd-minified', 'esm'];
     const url = `http://127.0.0.1:${server.address().port}`;
+
     for (const [engine, browserType] of Object.entries({ chromium, firefox, webkit })) {
       const browser = await browserType.launch(
         engine === 'chromium' && process.env.CHROMIUM_EXECUTABLE
           ? { executablePath: process.env.CHROMIUM_EXECUTABLE }
           : {}
       );
+
       try {
         const results = [];
+
         for (const mode of modes) {
           const page = await browser.newPage();
           let result;
+
           try {
             await page.goto(url);
             await load(page, mode, packageDirectory);
             await page.addScriptTag({ content: contract });
             result = await page.evaluate(
-              ({ metadata, names, sourceExamples }) => runGoTypesBrowserTests(Types, metadata, names, sourceExamples),
+              ({ metadata, names, sourceExamples }) => runGoTypesBrowserTests(goTypes, metadata, names, sourceExamples),
               { metadata, names, sourceExamples }
             );
           } finally {
             await page.close();
           }
+
           const throwingOptionalBridge = await checkOptionalHostFailure(browser, url, mode, packageDirectory);
           const optionalApis = await checkOptionalApis(browser, url, mode, packageDirectory);
+
           results.push({ mode, ...result, throwingOptionalBridge, optionalApis });
         }
+
         const readmeExample = sourceOnly ? undefined : await checkReadmeExample(browser, url, packageDirectory);
+
         engines.push({ engine, version: browser.version(), results, readmeExample });
       } finally {
         await browser.close();
       }
     }
+
     assert.ok(!engines.some(({ results }) => results.some((result) => result.failed)), JSON.stringify(engines));
+
     return { sourceOnly, sourceExamples: sourceExamples.length, engines };
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
 }
+
 module.exports = verifyBrowser;
 module.exports.checkReadmeExample = checkReadmeExample;
 if (require.main === module)

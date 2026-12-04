@@ -16,10 +16,15 @@ const typeChecks = Object.freeze({
 function compileTypeMatcher(matcher) {
   if (typeof matcher === 'string') {
     const check = typeChecks[matcher];
-    if (check) return check;
+
+    if (check) {
+      return check;
+    }
   } else if (typeof matcher === 'function') {
     return (value) => !!matcher(value);
   }
+
   throw new TypeError('Expected a native typeof name or a synchronous predicate.');
 }
+
 module.exports = compileTypeMatcher;

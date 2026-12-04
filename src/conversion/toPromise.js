@@ -23,6 +23,7 @@ function toPromise(value) {
   if (typeof nativeResolve !== 'function') {
     throw new TypeError('toPromise requires native Promise.resolve support.');
   }
+
   return nativeResolve.call(NativePromise, value);
 }
 

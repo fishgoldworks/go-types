@@ -1,10 +1,10 @@
 const isCallable = require('./util/isCallable');
+
 /**
  * Checks whether a value exposes an asynchronous iterator method.
  *
- * Does not invoke the method. Returns `false` without inspecting the value when
- * `Symbol.asyncIterator` is unavailable. Returns `false` without inspecting the input when
- * `Symbol` itself or `Symbol.asyncIterator` is unavailable.
+ * Does not invoke the method. Returns `false` without inspecting the input when `Symbol` or
+ * `Symbol.asyncIterator` is unavailable.
  *
  * @param {*} value The value to check.
  * @returns {boolean} `true` if the async-iterator symbol is available and the value has a callable
@@ -23,4 +23,5 @@ function isAsyncIterable(value) {
     isCallable(value[Symbol.asyncIterator])
   );
 }
+
 module.exports = isAsyncIterable;

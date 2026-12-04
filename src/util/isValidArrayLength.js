@@ -3,4 +3,5 @@
 function isValidArrayLength(value) {
   return typeof value === 'number' && value >= 0 && value <= 0xffffffff && value % 1 === 0;
 }
+
 module.exports = isValidArrayLength;

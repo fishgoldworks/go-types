@@ -22,9 +22,11 @@ function isError(value) {
   if (typeof nativeIsError === 'function') {
     return nativeIsError(value);
   }
+
   if (value === null || typeof value !== 'object') {
     return false;
   }
+
   // Conservative legacy fallback: refuse customisable tags rather than
   // accepting a spoofed "Error" tag or running its getter. Genuine tagged Errors
   // (including some DOMException implementations) may be false without Error.isError.
@@ -33,6 +35,7 @@ function isError(value) {
   if (typeof toStringTag !== 'symbol' || toStringTag in value) {
     return false;
   }
+
   return objectToString.call(value) === '[object Error]';
 }
 

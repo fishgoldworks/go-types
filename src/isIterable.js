@@ -1,4 +1,5 @@
 const isCallable = require('./util/isCallable');
+
 /**
  * Checks whether a value exposes a synchronous iterator method.
  *

@@ -22,4 +22,5 @@ const nativeCheck =
 function isSafeInteger(value) {
   return nativeCheck(typeof value === 'number' ? value : getNumberValue(value));
 }
+
 module.exports = isSafeInteger;

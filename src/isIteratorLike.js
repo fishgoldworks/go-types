@@ -1,5 +1,6 @@
 const isCallable = require('./util/isCallable');
 const isObject = require('./isObject');
+
 /**
  * Checks whether a value is an object or function with a callable `next` method.
  *
@@ -17,4 +18,5 @@ const isObject = require('./isObject');
 function isIteratorLike(value) {
   return isObject(value) && isCallable(value.next);
 }
+
 module.exports = isIteratorLike;

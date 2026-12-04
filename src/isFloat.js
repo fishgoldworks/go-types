@@ -16,7 +16,9 @@ const floor = Math.floor;
  */
 function isFloat(value) {
   const number = typeof value === 'number' ? value : getNumberValue(value);
+
   // NaN is rejected explicitly; infinities equal their own floors.
   return number !== undefined && number === number && floor(number) !== number;
 }
+
 module.exports = isFloat;

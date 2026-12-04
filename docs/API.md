@@ -126,7 +126,7 @@ Parameter tables describe accepted JavaScript values. `unknown` accepts any Java
 
 | API | Description | Returns |
 | --- | --- | --- |
-| [`isArrayBuffer(value)`](#isarraybuffervalue) | Checks whether a value is a `ArrayBuffer`. | **`boolean`**<br><br>`true` if the value is a `ArrayBuffer`; otherwise `false`. |
+| [`isArrayBuffer(value)`](#isarraybuffervalue) | Checks whether a value is an `ArrayBuffer`. | **`boolean`**<br><br>`true` if the value is an `ArrayBuffer`; otherwise `false`. |
 | [`isSharedArrayBuffer(value)`](#issharedarraybuffervalue) | Checks whether a value is a `SharedArrayBuffer`. | **`boolean`**<br><br>`true` if native shared buffers are available and the value is a `SharedArrayBuffer`; otherwise `false`. |
 | [`isArrayBufferView(value)`](#isarraybufferviewvalue) | Checks whether a value is a native typed array or `DataView`. | **`boolean`**<br><br>`true` if the value is a native typed array or `DataView`; otherwise `false`. |
 | [`isTypedArray(value)`](#istypedarrayvalue) | Checks whether a value is a native typed array, including a Node.js `Buffer`. | **`boolean`**<br><br>`true` if the value is a native typed array, including a Node.js `Buffer`; otherwise `false`. |
@@ -148,11 +148,11 @@ Parameter tables describe accepted JavaScript values. `unknown` accepts any Java
 | [`toInteger(value?)`](#tointegervalue) | Converts a value to a number and truncates it towards zero. | **`number`**<br><br>The numeric conversion truncated towards zero; it may be `NaN` or infinite. |
 | [`toJson(value?, replacer?, space?)`](#tojsonvalue-replacer-space) | Serialises a value to JSON text using native `JSON.stringify` behaviour. | **`string \| undefined`**<br><br>JSON text, or `undefined` when native serialisation produces no text, including omitted input without a replacer. |
 | [`parseJson(value, reviver?)`](#parsejsonvalue-reviver) | Parses JSON text into a JavaScript value using native `JSON.parse` behaviour. | **`unknown`**<br><br>The parsed value, or any root value returned by the reviver, including `undefined`. TypeScript returns unknown until the caller validates it. |
-| [`toMap(value?)`](#tomapvalue) | Converts a plain object or iterable of key/value pairs to a new Map. | **`ConvertedMap<T>`**<br><br>A new Map containing a plain object's own enumerable properties as entries, or the supplied key/value pairs. Omitted or nullish input produces an empty Map. |
+| [`toMap(value?)`](#tomapvalue) | Converts a plain object or iterable of key/value pairs to a new `Map`. | **`ConvertedMap<T>`**<br><br>A new `Map` containing a plain object's own enumerable properties as entries, or the supplied key/value pairs. Omitted or nullish input produces an empty `Map`. |
 | [`toNumber(value?)`](#tonumbervalue) | Converts a value to a primitive number using JavaScript’s `Number` conversion. | **`number`**<br><br>The converted primitive number; it may be `NaN` or infinite. |
 | [`toPlainObject(value)`](#toplainobjectvalue) | Creates a plain object from key/value pairs, or makes a shallow copy of an existing plain object. | **`ConvertedPlainObject<T>`**<br><br>A fresh ordinary object containing the copied enumerable properties or supplied entries. |
-| [`toSet(value?)`](#tosetvalue) | Converts a synchronous iterable, plain object or supported array-like input to a new shallow Set. | **`ConvertedSet<T>`**<br><br>A new Set of iterable items, plain object property values or indexed array-like values, or an empty Set for omitted or nullish input. |
-| [`ensureSet(value?)`](#ensuresetvalue) | Returns an existing Set unchanged, creates a Set from array items, or treats another supplied value as one member. | **`EnsuredSet<T>`**<br><br>The original Set, or a new Set containing array items or one supplied member. With no arguments, a new empty Set. |
+| [`toSet(value?)`](#tosetvalue) | Converts a synchronous iterable, plain object or supported array-like input to a new shallow `Set`. | **`ConvertedSet<T>`**<br><br>A new `Set` of iterable items, plain object property values or indexed array-like values, or an empty `Set` for omitted or nullish input. |
+| [`ensureSet(value?)`](#ensuresetvalue) | Returns an existing `Set` unchanged, creates a `Set` from array items, or treats another supplied value as one member. | **`EnsuredSet<T>`**<br><br>The original `Set`, or a new `Set` containing array items or one supplied member. With no arguments, a new empty `Set`. |
 | [`toString(value?)`](#tostringvalue) | Converts a value to a primitive string using JavaScript’s `String` conversion. | **`string`**<br><br>The converted primitive string; nullish inputs become their literal text. |
 | [`toSymbol(value?)`](#tosymbolvalue) | Converts a value to a primitive symbol, preserving existing symbols and unboxing `Symbol` wrappers. | **`symbol`**<br><br>The original or unboxed symbol, or a new symbol created from the description. |
 
@@ -187,7 +187,7 @@ isUndefined("x");              // => false
 
 Checks whether a value is exactly `null`.
 
-Use this check when `null` has a different meaning from `undefined`. To accept both, use `isNullish`.
+Use this check when `null` has a different meaning from `undefined`. To accept both, use [`isNullish`](#isnullishvalue).
 
 **Parameters**
 
@@ -319,7 +319,7 @@ isSymbol("x");                 // => false
 
 **Notes**
 
-Unlike `isBoolean`, `isNumber` and `isString`, this check does not accept a wrapper object. Use `toSymbol` to unbox a Symbol wrapper when conversion is intended.
+Unlike [`isBoolean`](#isbooleanvalue), [`isNumber`](#isnumbervalue) and [`isString`](#isstringvalue), this check does not accept a wrapper object. Use [`toSymbol`](#tosymbolvalue) to unbox a Symbol wrapper when conversion is intended.
 
 ---
 
@@ -348,7 +348,7 @@ isBigInt("x");                 // => false
 
 **Notes**
 
-Unlike `isBoolean`, `isNumber` and `isString`, this check does not accept a wrapper object. Strings and numbers are not converted; use `toBigInt` when conversion is intended.
+Unlike [`isBoolean`](#isbooleanvalue), [`isNumber`](#isnumbervalue) and [`isString`](#isstringvalue), this check does not accept a wrapper object. Strings and numbers are not converted; use [`toBigInt`](#tobigintvalue) when conversion is intended.
 
 ---
 
@@ -356,7 +356,7 @@ Unlike `isBoolean`, `isNumber` and `isString`, this check does not accept a wrap
 
 Checks whether a value is a primitive rather than an object or function.
 
-Accepts `null`, `undefined`, booleans, numbers, strings, bigints and symbols. Wrapper objects and functions return `false`. This is the complement of `isObject`, including for the browser object `document.all`.
+Accepts `null`, `undefined`, booleans, numbers, strings, bigints and symbols. Wrapper objects and functions return `false`. This is the complement of [`isObject`](#isobjectvalue), including for the browser object `document.all`.
 
 **Parameters**
 
@@ -378,7 +378,7 @@ isPrimitive(new Number(1));    // => false
 
 **Notes**
 
-The browser object `document.all` returns `false`, even though its historical `typeof` result is `"undefined"`. The check uses the same object/function boundary as `isObject`.
+The browser object `document.all` returns `false`, even though its historical `typeof` result is `"undefined"`. The check uses the same object/function boundary as [`isObject`](#isobjectvalue).
 
 ## Utility
 
@@ -542,7 +542,7 @@ isBlank(['   ']);                        // => false
 
 **Notes**
 
-Uses the same input order and unsized-input errors as `isEmpty`. Map checks examine values, Set checks examine items, and dictionary checks examine own enumerable string-keyed values. Iterator capabilities take precedence over plain-dictionary handling.
+Uses the same input order and unsized-input errors as [`isEmpty`](#isemptyvalue). Map checks examine values, Set checks examine items, and dictionary checks examine own enumerable string-keyed values. Iterator capabilities take precedence over plain-dictionary handling.
 
 The check is shallow: every inspected value must be `null` or `undefined`. Empty strings and empty objects inside a collection are not nullish. Unavailable native collection types do not prevent loading or checks of other supported values. If a detected collection lacks the required native size or iteration operation, the check throws `TypeError`.
 
@@ -576,7 +576,7 @@ isTruthy(0n);                  // => false
 
 Checks whether JavaScript treats a value as `false` in a condition.
 
-Returns the opposite of `isTruthy`. This includes values such as `false`, `0`, `""`, `null`, `undefined` and `NaN`; it does not mean only absent values.
+Returns the opposite of [`isTruthy`](#istruthyvalue). This includes values such as `false`, `0`, `""`, `null`, `undefined` and `NaN`; it does not mean only absent values.
 
 **Parameters**
 
@@ -600,7 +600,7 @@ isFalsy([]);                   // => false
 
 Checks whether primitive or boxed string text is valid JSON.
 
-Accepts text representing JSON objects, arrays or scalar values such as `"42"` and `"null"`. It does not return the parsed value, check a schema, or test whether an arbitrary object can be serialised. Use `parseJson` when you need the parsed result.
+Accepts text representing JSON objects, arrays or scalar values such as `"42"` and `"null"`. It does not return the parsed value, check a schema, or test whether an arbitrary object can be serialised. Use [`parseJson`](#parsejsonvalue-reviver) when you need the parsed result.
 
 **Parameters**
 
@@ -1030,7 +1030,7 @@ isAsyncIterable([]);                       // => false
 
 Checks the explicit `Symbol.asyncIterator` protocol. A synchronous iterable does not pass solely because `for await...of` could adapt it. A callable method need not return a valid iterator.
 
-When `Symbol.asyncIterator` is unavailable, the result is `false` and the input is not inspected. Returns `false` without inspecting the input when `Symbol` itself or `Symbol.asyncIterator` is unavailable.
+Returns `false` without inspecting the input when `Symbol` or `Symbol.asyncIterator` is unavailable.
 
 ---
 
@@ -1109,7 +1109,7 @@ Classes, generators and callable proxies pass the native `typeof` check. A class
 
 Checks whether a value is a `Date`, valid or invalid.
 
-Recognises native Date objects, including from another realm, without relying on their exposed `getTime` method. Use `isValidDate` when a usable timestamp is required.
+Recognises native Date objects, including from another realm, without relying on their exposed `getTime` method. Use [`isValidDate`](#isvaliddatevalue) when a usable timestamp is required.
 
 **Parameters**
 
@@ -1382,7 +1382,7 @@ isArrayOf([], "number");       // => true
 
 **Notes**
 
-A type-name string uses native `typeof`: `"object"` includes `null`, and `"number"` excludes Number wrappers. Pass `isNumber` to include Number wrappers. Functions are always predicates; for instance checks, use `value => value instanceof Account`. Length is read once. Empty slots use ordinary indexed reads, including inherited values; a missing value is `undefined`. Matching stops at the first failure.
+A type-name string uses native `typeof`: `"object"` includes `null`, and `"number"` excludes Number wrappers. Pass [`isNumber`](#isnumbervalue) to include Number wrappers. Functions are always predicates; for instance checks, use `value => value instanceof Account`. Length is read once. Empty slots use ordinary indexed reads, including inherited values; a missing value is `undefined`. Matching stops at the first failure.
 
 ---
 
@@ -1458,7 +1458,7 @@ isArrayLikeOf({length:0}, "number");         // => true
 
 **Notes**
 
-A type-name string uses native `typeof`: `"object"` includes `null`, and `"number"` excludes Number wrappers. Pass `isNumber` to include Number wrappers. Functions are always predicates; for instance checks, use `value => value instanceof Account`. Length is read once. Empty slots use ordinary indexed reads, including inherited values; a missing value is `undefined`. Matching stops at the first failure.
+A type-name string uses native `typeof`: `"object"` includes `null`, and `"number"` excludes Number wrappers. Pass [`isNumber`](#isnumbervalue) to include Number wrappers. Functions are always predicates; for instance checks, use `value => value instanceof Account`. Length is read once. Empty slots use ordinary indexed reads, including inherited values; a missing value is `undefined`. Matching stops at the first failure.
 
 ---
 
@@ -1549,7 +1549,7 @@ isMapOf(new Map([[1,1]]), "string", "number");     // => false
 
 **Notes**
 
-A type-name string uses native `typeof`: `"object"` includes `null`, and `"number"` excludes Number wrappers. Pass `isNumber` to include Number wrappers. Functions are always predicates; for instance checks, use `value => value instanceof Account`. Uses captured native iteration and ignores overridden instance iterators. Iteration is live; predicates must not mutate the collection. Matching stops at the first failure. Both matchers are validated in key/value order before inspection; each key is checked before its associated value.
+A type-name string uses native `typeof`: `"object"` includes `null`, and `"number"` excludes Number wrappers. Pass [`isNumber`](#isnumbervalue) to include Number wrappers. Functions are always predicates; for instance checks, use `value => value instanceof Account`. Uses captured native iteration and ignores overridden instance iterators. Iteration is live; predicates must not mutate the collection. Matching stops at the first failure. Both matchers are validated in key/value order before inspection; each key is checked before its associated value.
 
 ---
 
@@ -1619,7 +1619,7 @@ isSetOf(new Set(), "number");          // => true
 
 **Notes**
 
-A type-name string uses native `typeof`: `"object"` includes `null`, and `"number"` excludes Number wrappers. Pass `isNumber` to include Number wrappers. Functions are always predicates; for instance checks, use `value => value instanceof Account`. Uses captured native iteration and ignores overridden instance iterators. Iteration is live; predicates must not mutate the collection. Matching stops at the first failure.
+A type-name string uses native `typeof`: `"object"` includes `null`, and `"number"` excludes Number wrappers. Pass [`isNumber`](#isnumbervalue) to include Number wrappers. Functions are always predicates; for instance checks, use `value => value instanceof Account`. Uses captured native iteration and ignores overridden instance iterators. Iteration is live; predicates must not mutate the collection. Matching stops at the first failure.
 
 ---
 
@@ -1774,7 +1774,7 @@ Positive examples require a browser with the corresponding DOM constructor. The 
 
 ### `isArrayBuffer(value)`
 
-Checks whether a value is a `ArrayBuffer`.
+Checks whether a value is an `ArrayBuffer`.
 
 Recognises native ArrayBuffer objects, including from another realm. Proxies and prototype or tag imitations do not pass. A detached buffer still passes: this check does not establish that its memory can be used.
 
@@ -1784,7 +1784,7 @@ Recognises native ArrayBuffer objects, including from another realm. Proxies and
 | --- | --- | --- |
 | `value` | `unknown` | The value to check. |
 
-**Returns:** `boolean` — `true` if the value is a `ArrayBuffer`; otherwise `false`.
+**Returns:** `boolean` — `true` if the value is an `ArrayBuffer`; otherwise `false`.
 
 **Examples**
 
@@ -1986,7 +1986,7 @@ Uses native pattern syntax without escaping text or parsing slash-delimited stri
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
 | `value?` | `unknown` | `undefined` | The value to convert. |
-| `flags?` | `string` | `undefined` | Native RegExp flags. Omitted or `undefined` preserves a RegExp input’s flags; explicit flags replace them. |
+| `flags?` | `string` | `undefined` | Native `RegExp` flags. Omitted or `undefined` preserves a `RegExp` input’s flags; explicit flags replace them. |
 
 **Returns:** `RegExp` — A `RegExp`, which may retain input identity under native rules.
 
@@ -2006,7 +2006,7 @@ toRegExp('/a/i').test('a');                                            // => fal
 
 **Notes**
 
-Uses native `RegExp` function-call semantics for `RegExp` objects and construction for other input. A local `RegExp` object with its ordinary constructor and omitted or `undefined` `flags` retains identity and `lastIndex`. Foreign expressions, subclasses with their ordinary constructors, and inputs with explicit `flags` produce a new expression. Regex-shaped ordinary objects never receive the native identity shortcut. Native `Symbol.match`, `source`, `flags` and coercion rules still apply, including observable getters. Pattern text is not escaped, and slash-delimited text is not parsed as a JavaScript regex literal. Omitted or `undefined` input creates an empty expression. Supported syntax and `flags` depend on the host; this function does not execute or bound the cost of matching.
+Uses native `RegExp` function-call semantics for `RegExp` objects and construction for other input. A local `RegExp` object with its ordinary constructor, unmodified `Symbol.match` behaviour and omitted or `undefined` `flags` retains identity and `lastIndex`. Foreign expressions, subclasses with their ordinary constructors, and inputs with non-`undefined` `flags` produce a new expression. Regex-shaped ordinary objects never receive the native identity shortcut. Native `Symbol.match`, `source`, `flags` and coercion rules still apply, including observable getters. Pattern text is not escaped, and slash-delimited text is not parsed as a JavaScript regex literal. Omitted or `undefined` input creates an empty expression. Supported syntax and `flags` depend on the host; this function does not execute or bound the cost of matching.
 
 ---
 
@@ -2058,10 +2058,10 @@ Consumes synchronous iterables first, copies plain object property values second
 
 **Errors**
 
-- TypeError for nullish or unsupported input, malformed iterators or invalid array-like lengths.
-- Oversized array results can throw RangeError.
+- `TypeError` for nullish or unsupported input, malformed iterators or invalid array-like lengths.
+- Oversized array results can throw `RangeError`.
 - Getter, proxy and iterator errors propagate.
-- Missing native Array.from throws before conversion; object copying requires symbol-enumeration support.
+- Missing native `Array.from` throws before conversion; object copying requires symbol-enumeration support.
 
 **Examples**
 
@@ -2075,15 +2075,15 @@ toArray({a: 1, b: 2});                                                       // 
 
 **Notes**
 
-Functions, boxed primitives, Dates and RegExps are rejected before inspecting iterator or length properties. Other non-string primitives are unsupported. On eligible inputs a synchronous iterator takes precedence over object properties and indexed values. The iterator method is read once and called with the original input as receiver; null or undefined permits fallback, while other non-callable methods throw.
+Functions, boxed primitives, Dates and RegExps are rejected before inspecting iterator or length properties. Other non-string primitives are unsupported. On eligible inputs a synchronous iterator takes precedence over object properties and indexed values. The iterator method is read once and called with the original input as receiver; `null` or `undefined` permits fallback, while other non-callable methods throw.
 
 Plain objects include null-prototype and foreign-realm objects. Own string and symbol keys are snapshotted in property order; each current enumerable descriptor is checked and each included value is read once. Inherited and non-enumerable properties are excluded, newly added keys are not copied, and deleted or newly hidden keys are skipped. A length property is ordinary property data.
 
-Only non-plain array-like inputs use indexed fallback. Their length must be a primitive number that is an integer between zero and Number.MAX_SAFE_INTEGER, matching isArrayLike; strings, fractions and coercible objects are rejected. Length is read once and indexed values are read live. Missing slots become explicit undefined and inherited numeric values are included. Strings iterate by Unicode code point. Nested values retain identity.
+Only non-plain array-like inputs use indexed fallback. Their length must be a primitive number that is an integer between zero and `Number.MAX_SAFE_INTEGER`, matching [`isArrayLike`](#isarraylikevalue); strings, fractions and coercible objects are rejected. Length is read once and indexed values are read live. Missing slots become explicit `undefined` and inherited numeric values are included. Strings iterate by Unicode code point. Nested values retain identity.
 
-Ordinary promises and native async-only collections without a supported synchronous source are rejected. No input is awaited. A plain async-only object is copied as data, including an enumerable async-iterator symbol and its value. Finite one-shot iterators are consumed; infinite iterables do not finish and very large inputs can exhaust memory. Requires native Array.from. Object copying requires Reflect.ownKeys or Object.getOwnPropertySymbols; if both are missing it throws instead of silently discarding possible symbol keys.
+Ordinary promises and native async-only collections without a supported synchronous source are rejected. No input is awaited. A plain async-only object is copied as data, including an enumerable async-iterator symbol and its value. Finite one-shot iterators are consumed; infinite iterables do not finish and very large inputs can exhaust memory. Requires native `Array.from`. Object copying requires `Reflect.ownKeys` or `Object.getOwnPropertySymbols`; if both are missing it throws instead of silently discarding possible symbol keys.
 
-If a copied object has an enumerable nullish Symbol.iterator value, the value captured during source dispatch is reused; its getter is not read a second time. Other selected property values are read live after checking their current descriptor.
+If a copied object has an enumerable nullish `Symbol.iterator` value, the value captured during source dispatch is reused; its getter is not read a second time. Other selected property values are read live after checking their current descriptor.
 
 ---
 
@@ -2091,13 +2091,13 @@ If a copied object has an enumerable nullish Symbol.iterator value, the value ca
 
 Returns an existing array unchanged or wraps a supplied value as one item. Without arguments, returns an empty array.
 
-Use this for inputs that accept one item or an array. Omission differs from an explicitly supplied undefined value. Use [toArray](#toarrayvalue) to extract supported input contents into a new shallow array.
+Use this for inputs that accept one item or an array. Omission differs from an explicitly supplied `undefined` value. Use [`toArray`](#toarrayvalue) to extract supported input contents into a new shallow array.
 
 **Parameters**
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `value?` | `T` | The value to normalise. Omit to create an empty array; explicit undefined or null remains one item. |
+| `value?` | `T` | The value to normalise. Omit to create an empty array; explicit `undefined` or `null` remains one item. |
 
 **Returns:** `EnsuredArray<T>` — A new empty array when no value is supplied; otherwise the original array or a new array containing the supplied value.
 
@@ -2219,7 +2219,7 @@ For deliberate text parsing, use a separate parser such as go-booleans parseBool
 
 Converts a value to a `Date`, returning existing `Date` objects unchanged. The result can be invalid.
 
-Date objects retain their identity, including invalid dates and dates from another realm. Other inputs use `new Date(value)`. Invalid text and omitted input can produce an invalid Date; use `isValidDate` when a valid timestamp is required.
+Date objects retain their identity, including invalid dates and dates from another realm. Other inputs use `new Date(value)`. Invalid text and omitted input can produce an invalid Date; use [`isValidDate`](#isvaliddatevalue) when a valid timestamp is required.
 
 **Parameters**
 
@@ -2259,7 +2259,7 @@ isInvalidDate(toDate('not a date'));                                     // => t
 
 Date objects from any realm, subclasses and invalid Dates are returned unchanged. For other inputs, `new Date(value)` treats numbers as millisecond timestamps and strings as date text. Invalid text can produce an invalid Date; symbols, bigints and failed coercions can throw. Omitted or `undefined` input produces an invalid Date rather than the current time.
 
-Prefer ISO date-time strings with an explicit timezone for portable string input. Standard date-only strings use UTC, while date-time strings without a timezone use local time; non-ISO parsing is runtime-dependent. Validate with `isValidDate` when needed. The TypeScript result is `Date`, not the input subtype: a structurally compatible input can require a new Date that lacks the input’s extra properties.
+Prefer ISO date-time strings with an explicit timezone for portable string input. Standard date-only strings use UTC, while date-time strings without a timezone use local time; non-ISO parsing is runtime-dependent. Validate with [`isValidDate`](#isvaliddatevalue) when needed. The TypeScript result is `Date`, not the input subtype: a structurally compatible input can require a new Date that lacks the input’s extra properties.
 
 ---
 
@@ -2296,7 +2296,7 @@ toInteger('1e3');                // => 1000
 
 Converts the whole value, so `"12px"` becomes `NaN` rather than `12`. Negative fractions truncate towards zero, unlike `Math.floor`. `NaN`, infinities and signed zero follow `Math.trunc` behaviour.
 
-Number rounding, overflow and underflow happen before truncation. The operation does not clamp values or substitute defaults. Use `isInteger` or `isSafeInteger` to validate the result. Symbols and failing object conversions can throw.
+Number rounding, overflow and underflow happen before truncation. The operation does not clamp values or substitute defaults. Use [`isInteger`](#isintegervalue) or [`isSafeInteger`](#issafeintegervalue) to validate the result. Symbols and failing object conversions can throw.
 
 ---
 
@@ -2338,7 +2338,7 @@ Without a replacer, top-level `undefined`, functions and symbols produce `undefi
 
 A replacer callback receives `(key, value)` with the containing object as `this`, including a root call with key `""`. It runs after `toJSON` and may replace the root, omit properties or handle bigints. A replacer array selects string/number property names, including at nested object levels; duplicates are ignored. Other replacer-array elements are ignored except boxed strings/numbers, which native serialisation accepts. The `space` argument controls indentation, capped at ten spaces or ten string code units; non-whitespace indentation can produce text that is not valid JSON.
 
-Native errors propagate unchanged. Shared references are allowed; circular traversal throws. Hooks may mutate input or throw, and no input or hook result is awaited. No cycle marker, Map/Set encoding, bigint representation or global polyfill is introduced. Exact escaping follows the host JSON implementation; output is not an HTML-safe escaping or canonicalisation service.
+Native errors propagate unchanged. Shared references are allowed; circular traversal throws. Hooks may mutate input or throw, and no input or hook result is awaited. No cycle marker, `Map`/`Set` encoding, bigint representation or global polyfill is introduced. Exact escaping follows the host JSON implementation; output is not an HTML-safe escaping or canonicalisation service.
 
 ---
 
@@ -2386,9 +2386,9 @@ Native parsing creates own data properties for names such as `__proto__`; no pro
 
 ### `toMap(value?)`
 
-Converts a plain object or iterable of key/value pairs to a new Map.
+Converts a plain object or iterable of key/value pairs to a new `Map`.
 
-Copies own enumerable string and symbol properties of plain objects, or consumes synchronous iterables of exact two-element array pairs. Synchronous iteration takes precedence on eligible inputs. Keys may have any type and are never coerced. Omitted, null or undefined input creates an empty Map.
+Copies own enumerable string and symbol properties of plain objects, or consumes synchronous iterables of exact two-element array pairs. Synchronous iteration takes precedence on eligible inputs. Keys may have any type and are never coerced. Omitted, `null` or `undefined` input creates an empty `Map`.
 
 **Parameters**
 
@@ -2396,14 +2396,14 @@ Copies own enumerable string and symbol properties of plain objects, or consumes
 | --- | --- | --- | --- |
 | `value?` | `T` | `undefined` | The value to convert. |
 
-**Returns:** `ConvertedMap<T>` — A new Map containing a plain object's own enumerable properties as entries, or the supplied key/value pairs. Omitted or nullish input produces an empty Map.
+**Returns:** `ConvertedMap<T>` — A new `Map` containing a plain object's own enumerable properties as entries, or the supplied key/value pairs. Omitted or nullish input produces an empty `Map`.
 
 **Errors**
 
-- TypeError for unsupported input, malformed iterators or entry pairs that are not exact two-element arrays with both own indices.
+- `TypeError` for unsupported input, malformed iterators or entry pairs that are not exact two-element arrays with both own indices.
 - Getter, proxy and iterator errors propagate.
 - Entry validation errors close the outer iterator.
-- Missing native Map throws before conversion; object copying requires symbol-enumeration support.
+- Missing native `Map` throws before conversion; object copying requires symbol-enumeration support.
 
 **Examples**
 
@@ -2420,15 +2420,15 @@ toMap(null).size;                                                              /
 
 Functions, boxed primitives, Dates and RegExps are rejected before iterator inspection. Plain objects include null-prototype and foreign-realm objects. Own string and symbol keys are captured once in property order; each current descriptor is checked before its enumerable value is read once. Inherited and non-enumerable properties are excluded, deleted or newly hidden keys are skipped, newly added keys are excluded, and nested values retain identity. Numeric property names become string keys; symbol keys stay symbols. An own constructor or length field is ordinary data.
 
-A synchronous iterator takes precedence over object properties on eligible inputs. Its method is read once and called with the original input as receiver. A null or undefined iterator permits object conversion; other non-callable methods throw. Async iterators are never invoked or awaited. A plain async-only object is copied as a record, including enumerable symbol properties. Ordinary promises and native async-only collections without a supported synchronous source are rejected.
+A synchronous iterator takes precedence over object properties on eligible inputs. Its method is read once and called with the original input as receiver. A `null` or `undefined` iterator permits object conversion; other non-callable methods throw. Async iterators are never invoked or awaited. A plain async-only object is copied as a record, including enumerable symbol properties. Ordinary promises and native async-only collections without a supported synchronous source are rejected.
 
-Each iterable entry must be an actual array of length exactly two, with own properties at both indices 0 and 1. Explicit undefined keys and values are valid. Holes, inherited-only indices, extra elements, strings and array-like entry objects are rejected. Any key type is allowed, without string coercion. Non-empty strings yield primitive entries and throw; an empty string yields no entries. There is no array-like source fallback.
+Each iterable entry must be an actual array of length exactly two, with own properties at both indices 0 and 1. Explicit `undefined` keys and values are valid. Holes, inherited-only indices, extra elements, strings and array-like entry objects are rejected. Any key type is allowed, without string coercion. Non-empty strings yield primitive entries and throw; an empty string yields no entries. There is no array-like source fallback.
 
-Native SameValueZero key equality merges repeated NaN keys and treats negative and positive zero as the same key. The last value for a repeated key wins without moving its insertion position. Entry validation and property-access errors inside the loop close the outer iterator; the original error wins over a cleanup error. Native for-of failures while reading next, done or value propagate without an additional close attempt.
+Native SameValueZero key equality merges repeated `NaN` keys and treats negative and positive zero as the same key. The last value for a repeated key wins without moving its insertion position. Entry validation and property-access errors inside the loop close the outer iterator; the original error wins over a cleanup error. Native for-of failures while reading next, done or value propagate without an additional close attempt.
 
-Finite one-shot iterators are consumed once; infinite inputs do not finish and no work limit is imposed. Requires native Map. Object copying requires Reflect.ownKeys or Object.getOwnPropertySymbols; missing both throws instead of dropping possible symbol keys.
+Finite one-shot iterators are consumed once; infinite inputs do not finish and no work limit is imposed. Requires native `Map`. Object copying requires `Reflect.ownKeys` or `Object.getOwnPropertySymbols`; missing both throws instead of dropping possible symbol keys.
 
-If a copied object has an enumerable nullish Symbol.iterator value, the value captured during source dispatch is reused; its getter is not read a second time. Other selected property values are read live after checking their current descriptor.
+If a copied object has an enumerable nullish `Symbol.iterator` value, the value captured during source dispatch is reused; its getter is not read a second time. Other selected property values are read live after checking their current descriptor.
 
 ---
 
@@ -2462,7 +2462,7 @@ isNaN(toNumber('12px'));       // => true
 
 **Notes**
 
-Native conversion accepts whitespace, unlike `isNumeric`. It does not parse locale-specific formats or enforce a safe numeric range. Decimal text and bigints can round to the nearest representable number. Large magnitudes can overflow to infinity and tiny magnitudes can underflow to zero; no exact-decimal or safe-integer guarantee is made.
+Native conversion accepts whitespace, unlike [`isNumeric`](#isnumericvalue). It does not parse locale-specific formats or enforce a safe numeric range. Decimal text and bigints can round to the nearest representable number. Large magnitudes can overflow to infinity and tiny magnitudes can underflow to zero; no exact-decimal or safe-integer guarantee is made.
 
 Symbols throw `TypeError`. Object conversion hooks may run and throw. Omitting the argument passes `undefined` to native conversion and produces `NaN`, unlike a zero-argument call to `Number()`.
 
@@ -2472,7 +2472,7 @@ Symbols throw `TypeError`. Object conversion hooks may run and throw. Omitting t
 
 Creates a plain object from key/value pairs, or makes a shallow copy of an existing plain object.
 
-Shallow-copies a plain object or consumes synchronous entry pairs. Every result has the local Object.prototype. Strings, nullish input and other unsupported values throw TypeError.
+Shallow-copies a plain object or consumes synchronous entry pairs. Every result has the local `Object.prototype`. Strings, nullish input and other unsupported values throw `TypeError`.
 
 **Parameters**
 
@@ -2484,7 +2484,7 @@ Shallow-copies a plain object or consumes synchronous entry pairs. Every result 
 
 **Errors**
 
-- Unsupported inputs, malformed entry pairs and unsupported keys throw TypeError.
+- Unsupported inputs, malformed entry pairs and unsupported keys throw `TypeError`.
 - Getter, proxy and iterator errors propagate without replacement.
 
 **Examples**
@@ -2507,23 +2507,23 @@ toPlainObject([['a', 1], ['a', 2]]);                                            
 
 **Notes**
 
-Strings, other primitives, boxed primitives, functions, Dates, RegExps and non-iterable class instances are unsupported. Use `parseJson` to parse JSON text and `isPlainObject` to check the parsed result when an object is required.
+Strings, other primitives, boxed primitives, functions, Dates, RegExps and non-iterable class instances are unsupported. Use [`parseJson`](#parsejsonvalue-reviver) to parse JSON text and [`isPlainObject`](#isplainobjectvalue) to check the parsed result when an object is required.
 
-A synchronous iterator takes precedence over copying object properties. Each entry must be an actual two-element array with both own slots present; an explicit undefined value is allowed. Extra or missing elements, strings and array-like entry objects are rejected. Duplicate keys use the last value. Keys are primitive strings or symbols and are never coerced. Special names such as __proto__, constructor, prototype and toString become ordinary own data properties.
+A synchronous iterator takes precedence over copying object properties. Each entry must be an actual two-element array with both own slots present; an explicit `undefined` value is allowed. Extra or missing elements, strings and array-like entry objects are rejected. Duplicate keys use the last value. Keys are primitive strings or symbols and are never coerced. Special names such as `__proto__`, `constructor`, `prototype` and `toString` become ordinary own data properties.
 
 Object copying snapshots own keys, checks each current enumerable descriptor and reads each included value once. Inherited and non-enumerable properties are omitted. Getters may mutate the source or throw. Results have writable, enumerable, configurable data properties and preserve nested references. TypeScript makes inferred properties optional because enumerability and presence cannot be proved structurally. Prototype-name properties and broad string-keyed objects also have unknown values because an omitted own key can expose an inherited property.
 
-Consumes a synchronous iterable once; infinite inputs do not finish. Entry validation or property access in the loop closes the outer iterator, running return/finally cleanup. The original conversion error takes precedence over a cleanup error. Native for-of protocol failures in next, done or value propagate without an additional close attempt. Async iteration is never consumed or awaited. Async generators are unsupported; a plain async-only object is copied as a record, including enumerable symbol properties. Symbol enumeration requires Reflect.ownKeys or Object.getOwnPropertySymbols when copying records; missing both throws rather than silently discarding symbol keys. Array-entry conversion remains available.
+Consumes a synchronous iterable once; infinite inputs do not finish. Entry validation or property access in the loop closes the outer iterator, running `return`/`finally` cleanup. The original conversion error takes precedence over a cleanup error. Native for-of protocol failures in `next`, `done` or `value` propagate without an additional close attempt. Async iteration is never consumed or awaited. Async generators are unsupported; a plain async-only object is copied as a record, including enumerable symbol properties. Symbol enumeration requires `Reflect.ownKeys` or `Object.getOwnPropertySymbols` when copying records; missing both throws rather than silently discarding symbol keys. Array-entry conversion remains available.
 
-If a copied object has an enumerable nullish Symbol.iterator value, the value captured during source dispatch is reused; its getter is not read a second time. Other selected property values are read live after checking their current descriptor.
+If a copied object has an enumerable nullish `Symbol.iterator` value, the value captured during source dispatch is reused; its getter is not read a second time. Other selected property values are read live after checking their current descriptor.
 
 ---
 
 ### `toSet(value?)`
 
-Converts a synchronous iterable, plain object or supported array-like input to a new shallow Set.
+Converts a synchronous iterable, plain object or supported array-like input to a new shallow `Set`.
 
-Uses the same source order as toArray: synchronous iterable values, then values from a plain object's own enumerable string and symbol properties, then supported non-plain array-like indices. Native Set equality removes duplicates while preserving first-insertion order. Omitted, null or undefined input creates an empty Set.
+Uses the same source order as [`toArray`](#toarrayvalue): synchronous iterable values, then values from a plain object's own enumerable string and symbol properties, then supported non-plain array-like indices. Native `Set` equality removes duplicates while preserving first-insertion order. Omitted, `null` or `undefined` input creates an empty `Set`.
 
 **Parameters**
 
@@ -2531,13 +2531,13 @@ Uses the same source order as toArray: synchronous iterable values, then values 
 | --- | --- | --- | --- |
 | `value?` | `T` | `undefined` | The value to convert. |
 
-**Returns:** `ConvertedSet<T>` — A new Set of iterable items, plain object property values or indexed array-like values, or an empty Set for omitted or nullish input.
+**Returns:** `ConvertedSet<T>` — A new `Set` of iterable items, plain object property values or indexed array-like values, or an empty `Set` for omitted or nullish input.
 
 **Errors**
 
-- TypeError for unsupported input, malformed iterators or invalid array-like lengths.
+- `TypeError` for unsupported input, malformed iterators or invalid array-like lengths.
 - Getter, proxy and iterator errors propagate.
-- Missing native Set throws before conversion; object copying requires symbol-enumeration support.
+- Missing native `Set` throws before conversion; object copying requires symbol-enumeration support.
 
 **Examples**
 
@@ -2552,37 +2552,37 @@ toSet(null).size;                      // => 0
 
 **Notes**
 
-Functions, boxed primitives, Dates and RegExps are rejected before inspecting iterator or length properties; non-string primitives other than nullish input are also unsupported. A synchronous iterator takes precedence over object and indexed data. Its method is read once and called with the original input as receiver; null or undefined permits fallback, while other non-callable methods throw.
+Functions, boxed primitives, Dates and RegExps are rejected before inspecting iterator or length properties; non-string primitives other than nullish input are also unsupported. A synchronous iterator takes precedence over object and indexed data. Its method is read once and called with the original input as receiver; `null` or `undefined` permits fallback, while other non-callable methods throw.
 
-Plain objects include null-prototype and foreign-realm objects. Own string and symbol keys are snapshotted in property order, current enumerability is checked, and each included value is read once. Inherited and non-enumerable properties are excluded. A length property is copied as ordinary data. Object copying requires Reflect.ownKeys or Object.getOwnPropertySymbols; missing both throws instead of omitting possible symbol keys.
+Plain objects include null-prototype and foreign-realm objects. Own string and symbol keys are snapshotted in property order, current enumerability is checked, and each included value is read once. Inherited and non-enumerable properties are excluded. A length property is copied as ordinary data. Object copying requires `Reflect.ownKeys` or `Object.getOwnPropertySymbols`; missing both throws instead of omitting possible symbol keys.
 
-Only non-plain array-like inputs use indexed fallback. Length must be a primitive number that is an integer between zero and Number.MAX_SAFE_INTEGER, matching isArrayLike. Length is read once and values are read live; missing slots yield undefined and inherited indices can supply values. Strings yield Unicode code points and Maps yield entry arrays. Values retain their identities.
+Only non-plain array-like inputs use indexed fallback. Length must be a primitive number that is an integer between zero and `Number.MAX_SAFE_INTEGER`, matching [`isArrayLike`](#isarraylikevalue). Length is read once and values are read live; missing slots yield `undefined` and inherited indices can supply values. Strings yield Unicode code points and Maps yield entry arrays. Values retain their identities.
 
-Native SameValueZero equality merges repeated NaN values and treats negative and positive zero as the same value. Distinct objects remain distinct; repeated references collapse. The result is a fresh local Set.
+Native SameValueZero equality merges repeated `NaN` values and treats negative and positive zero as the same value. Distinct objects remain distinct; repeated references collapse. The result is a fresh local `Set`.
 
-Ordinary promises and native async-only collections without a supported synchronous source are rejected. Plain async-only objects are copied as data, including enumerable symbol values, without invoking their async iterator. No input is awaited. Iterators are consumed once; infinite iterables do not finish and no work limit is imposed. Requires native Set but does not require Array.from.
+Ordinary promises and native async-only collections without a supported synchronous source are rejected. Plain async-only objects are copied as data, including enumerable symbol values, without invoking their async iterator. No input is awaited. Iterators are consumed once; infinite iterables do not finish and no work limit is imposed. Requires native `Set` but does not require `Array.from`.
 
-If a copied object has an enumerable nullish Symbol.iterator value, the value captured during source dispatch is reused; its getter is not read a second time. Other selected property values are read live after checking their current descriptor.
+If a copied object has an enumerable nullish `Symbol.iterator` value, the value captured during source dispatch is reused; its getter is not read a second time. Other selected property values are read live after checking their current descriptor.
 
 ---
 
 ### `ensureSet(value?)`
 
-Returns an existing Set unchanged, creates a Set from array items, or treats another supplied value as one member.
+Returns an existing `Set` unchanged, creates a `Set` from array items, or treats another supplied value as one member.
 
-Use this for inputs that accept one item, an array or a Set. Strings remain whole. Use [toSet](#tosetvalue) to extract other supported collection contents into a new Set.
+Use this for inputs that accept one item, an array or a `Set`. Strings remain whole. Use [`toSet`](#tosetvalue) to extract other supported collection contents into a new `Set`.
 
 **Parameters**
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `value?` | `T` | The value to normalise. Omit to create an empty Set; explicit undefined or null remains one member. |
+| `value?` | `T` | The value to normalise. Omit to create an empty `Set`; explicit `undefined` or `null` remains one member. |
 
-**Returns:** `EnsuredSet<T>` — The original Set, or a new Set containing array items or one supplied member. With no arguments, a new empty Set.
+**Returns:** `EnsuredSet<T>` — The original `Set`, or a new `Set` containing array items or one supplied member. With no arguments, a new empty `Set`.
 
 **Errors**
 
-- Missing native Set support throws TypeError before input inspection.
+- Missing native `Set` support throws `TypeError` before input inspection.
 - Opaque object inputs throw when all captured native identity checks are unavailable.
 - Native construction, revoked-proxy and array-iterator errors propagate; native iteration closes when adding a member fails.
 
@@ -2613,15 +2613,15 @@ ensureSet(undefined).has(undefined);                                       // =>
 
 **Notes**
 
-Existing Sets retain their identity, including empty, frozen, subclassed and foreign Sets. Own properties and iterator overrides are not read when preserving a Set. Changes through a mutable result also affect the original Set. `Object.freeze` does not prevent adding or removing Set members.
+Existing Sets retain their identity, including empty, frozen, subclassed and foreign Sets. Own properties and iterator overrides are not read when preserving a `Set`. Changes through a mutable result also affect the original `Set`. `Object.freeze` does not prevent adding or removing `Set` members.
 
-Arrays produce a new local Set using native array iteration. Duplicate values are removed using native Set equality; nested arrays and objects remain references. Sparse array slots normally supply `undefined`. Custom array iterators are honoured and may run application code or throw. Other inputs, including strings, Maps, typed arrays, generators, functions and promises, are stored as single members without iteration, coercion or awaiting.
+Arrays produce a new local `Set` using native array iteration. Duplicate values are removed using native `Set` equality; nested arrays and objects remain references. Sparse array slots normally supply `undefined`. Custom array iterators are honoured and may run application code or throw. Other inputs, including strings, Maps, typed arrays, generators, functions and promises, are stored as single members without iteration, coercion or awaiting.
 
-Omitting the argument creates a fresh empty Set. Explicit `null` and `undefined` create one member. Additional callback arguments are ignored. Native construction and iterator-closing errors propagate unchanged.
+Omitting the argument creates a fresh empty `Set`. Explicit `null` and `undefined` create one member. Additional callback arguments are ignored. Native construction and iterator-closing errors propagate unchanged.
 
-Requires native `Set`. Captured native receiver checks recognise existing Sets without consuming their members. If none remain, opaque non-array object inputs throw rather than risk nesting an existing Set. Empty construction, primitive members and array input remain usable where native construction permits them. Missing `Set.prototype.add` prevents construction from supplied members, but preserving a recognised Set and creating an empty Set remain available. See the [runtime guide](runtime.md#optional-capabilities) for the supported receiver checks.
+Requires native `Set`. Captured native receiver checks recognise existing Sets without consuming their members. If none remain, opaque non-array object inputs throw rather than risk nesting an existing `Set`. Empty construction, primitive members and array input remain usable where native construction permits them. Missing `Set.prototype.add` prevents construction from supplied members, but preserving a recognised `Set` and creating an empty `Set` remain available. See the [runtime guide](runtime.md#optional-capabilities) for the supported receiver checks.
 
-TypeScript infers declared Set and array members, preserves `ReadonlySet` restrictions, and does not promise custom subtype properties. Broad `object` and `unknown` inputs remain conservative. Structural types cannot prove native Set or array identity; treat uncertain imitations as `unknown`. Direct `map(ensureSet)` calls infer broad results; use `map(value => ensureSet(value))` for precise inference.
+TypeScript infers declared `Set` and array members, preserves `ReadonlySet` restrictions, and does not promise custom subtype properties. Broad `object` and `unknown` inputs remain conservative. Structural types cannot prove native `Set` or array identity; treat uncertain imitations as `unknown`. Direct `map(ensureSet)` calls infer broad results; use `map(value => ensureSet(value))` for precise inference.
 
 ---
 
@@ -2708,11 +2708,11 @@ Each description creates a fresh symbol; `Symbol.for` is never called implicitly
 
 ### Checks and conversions
 
-Type checks do not convert values. For example, `isNumber('42')` returns `false`, while `toNumber('42')` returns `42`. Scalar conversions follow native coercion rules: they may invoke object hooks, lose numeric precision, underflow to zero, or return `NaN`, infinity or an invalid `Date`. `toBoolean` uses truthiness rather than parsing text, and `toString` does not perform JSON serialisation. Use `parseJson` to parse any JSON value with native `JSON.parse` semantics and an optional reviver; its result is `unknown` until validated. Use `toJson` to serialise with native `JSON.stringify` semantics, including replacer/indentation options and a possible `undefined` result.
+Type checks do not convert values. For example, `isNumber('42')` returns `false`, while `toNumber('42')` returns `42`. Scalar conversions follow native coercion rules: they may invoke object hooks, lose numeric precision, underflow to zero, or return `NaN`, infinity or an invalid `Date`. [`toBoolean`](#tobooleanvalue) uses truthiness rather than parsing text, and [`toString`](#tostringvalue) does not perform JSON serialisation. Use [`parseJson`](#parsejsonvalue-reviver) to parse any JSON value with native `JSON.parse` semantics and an optional reviver; its result is `unknown` until validated. Use [`toJson`](#tojsonvalue-replacer-space) to serialise with native `JSON.stringify` semantics, including replacer/indentation options and a possible `undefined` result.
 
-`toArray` and `toSet` consume synchronous iterable values first, copy values from own enumerable string and symbol properties second, and read supported non-plain array-like indices third. Array-like lengths must already be numeric safe integers at least zero; a plain object's length property is ordinary data. `toMap` copies object entries including symbols or consumes exact two-element array pairs with both own indices. `toPlainObject` copies a plain object's own enumerable properties into a new plain object, or builds one from the same strict pairs with primitive string/symbol keys. Unsupported inputs throw instead of being boxed or silently converted to empty collections.
+[`toArray`](#toarrayvalue) and [`toSet`](#tosetvalue) consume synchronous iterable values first, copy values from own enumerable string and symbol properties second, and read supported non-plain array-like indices third. Array-like lengths must already be numeric safe integers at least zero; a plain object's length property is ordinary data. [`toMap`](#tomapvalue) copies object entries including symbols or consumes exact two-element array pairs with both own indices. [`toPlainObject`](#toplainobjectvalue) copies a plain object's own enumerable properties into a new plain object, or builds one from the same strict pairs with primitive string/symbol keys. Unsupported inputs throw instead of being boxed or silently converted to empty collections.
 
-`box` preserves nullish input and existing objects; `unbox` extracts primitive values from wrapper objects without custom coercion. `toRegExp` uses native patterns and flags without literal escaping. `toPromise` adopts values and thenables through native `Promise.resolve`; its resolution failures reject, while some native errors can throw synchronously.
+[`box`](#boxvalue) preserves nullish input and existing objects; [`unbox`](#unboxvalue) extracts primitive values from wrapper objects without custom coercion. [`toRegExp`](#toregexpvalue-flags) uses native patterns and flags without literal escaping. [`toPromise`](#topromisevalue) adopts values and thenables through native `Promise.resolve`; its resolution failures reject, while some native errors can throw synchronously.
 
 For conditional conversion, use `applyIf` from go-fns 2.0.0 or later. See [conditional conversions](conversions.md#conditional-conversions) for examples.
 
@@ -2722,13 +2722,13 @@ An ordinary failed check returns `false`. Invalid matcher configuration and unsu
 
 Checks are not schema validation or a security boundary. Native identity, local-instance and capability checks have different guarantees. For example, a callable `then` property does not prove correct Promise behaviour. See the [runtime guide](runtime.md) and each function's notes for those boundaries.
 
-Protocol method checks test callability without invoking the method. This includes the browser's callable `document.all` value even though its `typeof` result is `"undefined"`. The separate `isFunction()` predicate deliberately retains its literal `typeof === "function"` contract. A callable class or revoked callable proxy can still throw when invoked; a capability check is not an execution guarantee.
+Protocol method checks test callability without invoking the method. This includes the browser's callable `document.all` value even though its `typeof` result is `"undefined"`. The separate [`isFunction()`](#isfunctionvalue) predicate deliberately retains its literal `typeof === "function"` contract. A callable class or revoked callable proxy can still throw when invoked; a capability check is not an execution guarantee.
 
 ### Empty and blank values
 
 For these checks, **supported collections** are arrays, array-like values, Maps, Sets and plain objects.
 
-`isEmpty` and `isBlank` inspect sized inputs without consuming unsized iterators. They handle strings, native Maps and Sets, and valid array-like lengths before protocol checks. Unsized iterator or iterable capabilities throw `TypeError`; remaining plain dictionaries use own enumerable string keys.
+[`isEmpty`](#isemptyvalue) and [`isBlank`](#isblankvalue) inspect sized inputs without consuming unsized iterators. They handle strings, native Maps and Sets, and valid array-like lengths before protocol checks. Unsized iterator or iterable capabilities throw `TypeError`; remaining plain dictionaries use own enumerable string keys.
 
 Handle iteration explicitly when consumption is intended.
 
@@ -2744,7 +2744,7 @@ Check the expected type first when a value must be a particular kind of input:
 | A non-empty plain object | `isPlainObject(value) && !isEmpty(value)` |
 | Non-blank text           | `isString(value) && !isBlank(value)`      |
 
-`isString` accepts primitive strings and boxed `String` objects. Use `typeof value === 'string'` when only primitive strings are acceptable. Negation alone does not establish a type or validate collection items. See [required text and tags](../README.md#check-required-text-and-tags) for element validation.
+[`isString`](#isstringvalue) accepts primitive strings and boxed `String` objects. Use `typeof value === 'string'` when only primitive strings are acceptable. Negation alone does not establish a type or validate collection items. See [required text and tags](../README.md#check-required-text-and-tags) for element validation.
 
 To remove recognised empty values from mixed settings while retaining `0` and `false`:
 
@@ -2793,7 +2793,7 @@ isMapOf(new Map([['score', 1]]), 'string', isNumber);            // => true
 isArrayOf([new Account()], value => value instanceof Account);   // => true
 ```
 
-Functions are always predicates. A local `instanceof` predicate follows native realm rules; pass `isDate` to recognise Date objects from other realms. Combine checks with an ordinary predicate, such as `value => isNumber(value) || isNull(value)`, or with the logic utilities in go-fns. `isNumber` also accepts Number wrappers; use native `typeof` when only primitive numbers are wanted.
+Functions are always predicates. A local `instanceof` predicate follows native realm rules; pass [`isDate`](#isdatevalue) to recognise Date objects from other realms. Combine checks with an ordinary predicate, such as `value => isNumber(value) || isNull(value)`, or with the logic utilities in go-fns. [`isNumber`](#isnumbervalue) also accepts Number wrappers; use native `typeof` when only primitive numbers are wanted.
 
 Invalid or missing matchers throw `TypeError` before the collection is inspected, even for empty collections or values of the wrong type. Boxed strings, matcher arrays and descriptor objects are not accepted. Valid empty collections pass without calling predicates. Truthy results match and falsy results do not. Returned promises are truthy and are not awaited; callback exceptions propagate unchanged.
 
@@ -2814,17 +2814,17 @@ if (typeof value === 'string') {
 }
 ```
 
-Use native `typeof` checks for primitive narrowing. `isNotNullish` also narrows filtered values. Collection-content checks return `boolean`, even when passed a type guard: sparse arrays and native identity cannot be proved by structural TypeScript types.
+Use native `typeof` checks for primitive narrowing. [`isNotNullish`](#isnotnullishvalue) also narrows filtered values. Collection-content checks return `boolean`, even when passed a type guard: sparse arrays and native identity cannot be proved by structural TypeScript types.
 
-`ensureArray` infers item and array element types and retains readonly tuple shapes. Broad `object` and `unknown` inputs remain conservative. Declarations follow TypeScript array structure and do not promise native identity or custom subtype properties; see [`ensureArray`](#ensurearrayvalue) for the boundaries and callback inference.
+[`ensureArray`](#ensurearrayvalue) infers item and array element types and retains readonly tuple shapes. Broad `object` and `unknown` inputs remain conservative. Declarations follow TypeScript array structure and do not promise native identity or custom subtype properties; see [`ensureArray`](#ensurearrayvalue) for the boundaries and callback inference.
 
-`ensureSet` infers Set or array members and preserves `ReadonlySet` restrictions; it wraps other declared inputs as members. Broad inputs remain conservative and custom subtype properties are not promised. See [`ensureSet`](#ensuresetvalue) for native identity and callback inference boundaries.
+[`ensureSet`](#ensuresetvalue) infers Set or array members and preserves `ReadonlySet` restrictions; it wraps other declared inputs as members. Broad inputs remain conservative and custom subtype properties are not promised. See [`ensureSet`](#ensuresetvalue) for native identity and callback inference boundaries.
 
-`unbox` retains the original object type plus possible primitive payloads because structural properties cannot prove a native wrapper brand. `box` uses `Boxed<T>`; `toPromise` uses `Promise<Awaited<T>>`.
+[`unbox`](#unboxvalue) retains the original object type plus possible primitive payloads because structural properties cannot prove a native wrapper brand. [`box`](#boxvalue) uses `Boxed<T>`; [`toPromise`](#topromisevalue) uses `Promise<Awaited<T>>`.
 
-`toDate()` returns `Date`; it does not promise to preserve extra input properties during conversion. See the [runtime guide](runtime.md#typescript-boundaries) for declaration boundaries.
+[`toDate()`](#todatevalue) returns `Date`; it does not promise to preserve extra input properties during conversion. See the [runtime guide](runtime.md#typescript-boundaries) for declaration boundaries.
 
-`toArray()`, `toSet()` and `toMap()` infer definite iterable contents before object or indexed contents. Known symbol properties contribute to inferred values and Map keys. A visibly optional or nullable iterator that may be callable keeps inferred contents conservative because it can override the fallback source; an iterator declared only as `null`/`undefined` permits fallback inference. Structural types cannot prove a plain prototype, enumerability or complete pair indices.
+[`toArray()`](#toarrayvalue), [`toSet()`](#tosetvalue) and [`toMap()`](#tomapvalue) infer definite iterable contents before object or indexed contents. Known symbol properties contribute to inferred values and Map keys. A visibly optional or nullable iterator that may be callable keeps inferred contents conservative because it can override the fallback source; an iterator declared only as `null`/`undefined` permits fallback inference. Structural types cannot prove a plain prototype, enumerability or complete pair indices.
 
 Root and focused CommonJS declarations support strict consumers targeting ES2017 with ES2017 libraries and `skipLibCheck: false`. Runtime support for optional native features remains separate: selecting a newer compiler library does not add BigInt to Node 8. See the [runtime guide](runtime.md#typescript-boundaries) for declaration details.
 
@@ -2834,11 +2834,11 @@ These checks classify values; they do not validate an application schema or prov
 
 Application callback, getter, proxy and iterator errors propagate. Native identity checks deliberately catch incompatible-receiver errors when probing a value with a built-in operation; this turns a normal type mismatch into `false`. See [Errors and side effects](#errors-and-side-effects).
 
-TypeScript interfaces describe structure, which does not always prove native identity. Similarly, a failed refinement such as `isInteger` does not rule out every number, and a failed collection check can still leave a typed sparse array. Declarations therefore return `boolean` where narrowing either branch would be unsafe. See [TypeScript](#typescript) and the [runtime guide](runtime.md#typescript-boundaries).
+TypeScript interfaces describe structure, which does not always prove native identity. Similarly, a failed refinement such as [`isInteger`](#isintegervalue) does not rule out every number, and a failed collection check can still leave a typed sparse array. Declarations therefore return `boolean` where narrowing either branch would be unsafe. See [TypeScript](#typescript) and the [runtime guide](runtime.md#typescript-boundaries).
 
 ## Matcher specification contract
 
-Matchers are required for `isArrayOf(value, matcher)`, `isArrayLikeOf(value, matcher)`, `isSetOf(value, matcher)` and `isMapOf(value, keyMatcher, valueMatcher)`. Both Map matchers are validated in key/value order before input inspection; validation never probes a callback.
+Matchers are required for [`isArrayOf(value, matcher)`](#isarrayofvalue-matcher), [`isArrayLikeOf(value, matcher)`](#isarraylikeofvalue-matcher), [`isSetOf(value, matcher)`](#issetofvalue-matcher) and [`isMapOf(value, keyMatcher, valueMatcher)`](#ismapofvalue-keymatcher-valuematcher). Both Map matchers are validated in key/value order before input inspection; validation never probes a callback.
 
 Indexed checks read length once and then use ordinary property reads. Empty slots therefore match `'undefined'` unless an inherited indexed value is present. Matching stops at the first failure. Map checks test each key before its associated value; Map and Set checks use captured native iteration. Iteration is live, so predicates must not mutate those collections.
 

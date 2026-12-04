@@ -6,9 +6,14 @@ const NativeWeakSet =
   typeof WeakSet.prototype.delete === 'function'
     ? WeakSet
     : undefined;
+
 function createReferenceSet() {
-  if (NativeWeakSet) return new NativeWeakSet();
+  if (NativeWeakSet) {
+    return new NativeWeakSet();
+  }
+
   const values = [];
+
   return {
     has(value) {
       return values.indexOf(value) !== -1;
@@ -18,8 +23,10 @@ function createReferenceSet() {
     },
     delete(value) {
       const index = values.indexOf(value);
+
       if (index !== -1) values.splice(index, 1);
     }
   };
 }
+
 module.exports = createReferenceSet;

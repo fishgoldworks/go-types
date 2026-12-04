@@ -10,6 +10,7 @@ const stringValueOf = String.prototype.valueOf;
 const getNativeGetter = require('./util/getNativeGetter');
 const mapSize = getNativeGetter(typeof Map === 'function' ? Map : undefined, 'size');
 const setSize = getNativeGetter(typeof Set === 'function' ? Set : undefined, 'size');
+
 /**
  * Checks whether a value is nullish, an empty string, or an empty supported collection.
  *
@@ -33,23 +34,39 @@ const setSize = getNativeGetter(typeof Set === 'function' ? Set : undefined, 'si
  * @example isEmpty(false);                // => false
  */
 function isEmpty(value) {
-  if (value === null || value === undefined) return true;
+  if (value === null || value === undefined) {
+    return true;
+  }
+
   // A real array cannot carry boxed-String or Map/Set internal slots.
   if (!isArray(value)) {
-    if (isString(value)) return stringValueOf.call(value).length === 0;
+    if (isString(value)) {
+      return stringValueOf.call(value).length === 0;
+    }
+
     if (isMap(value)) {
       if (!mapSize) throw new TypeError('Native Map size is unavailable in this runtime.');
+
       return mapSize.call(value) === 0;
     }
+
     if (isSet(value)) {
       if (!setSize) throw new TypeError('Native Set size is unavailable in this runtime.');
+
       return setSize.call(value) === 0;
     }
   }
+
   const length = getArrayLikeLength(value);
-  if (length !== undefined) return length === 0;
+
+  if (length !== undefined) {
+    return length === 0;
+  }
+
   // A boolean must not disguise unknown iterator contents as known non-emptiness.
   assertSizedInput(value);
+
   return isPlainObject(value) && keys(value).length === 0;
 }
+
 module.exports = isEmpty;

@@ -84,6 +84,7 @@ module.exports = function optionalApiChecks() {
       features
     ]
   );
+
   function prepare(missing) {
     const held = {
       map: new Map([['a', null]]),
@@ -117,6 +118,7 @@ module.exports = function optionalApiChecks() {
       }),
       shared: typeof SharedArrayBuffer === 'function' ? new SharedArrayBuffer(4) : undefined
     };
+
     held.mapCycle = new Map();
     held.mapCycle.set('self', held.mapCycle);
     held.mapKeyCycle = new Map();
@@ -128,36 +130,48 @@ module.exports = function optionalApiChecks() {
     for (const name of missing) {
       const parts = name.split('.');
       let owner = globalThis;
+
       for (let index = 0; index < parts.length - 1 && owner; index++) owner = owner[parts[index]];
       if (owner) delete owner[parts[parts.length - 1]];
     }
+
     return held;
   }
+
   function check(api, missing, held) {
     let count = 0;
+
     function equal(actual, expected, label) {
       count++;
       if (actual !== expected) throw Error(label + ': expected ' + expected + ', received ' + actual);
     }
+
     function throws(action, message) {
       count++;
       try {
         action();
       } catch (error) {
         if (error.name !== 'TypeError' || (message && error.message !== message)) throw error;
+
         return;
       }
+
       throw Error('Expected TypeError: ' + (message || 'invalid configuration'));
     }
+
     const absent = (name) => missing.indexOf(name) !== -1;
+
     for (const name of missing) {
       const parts = name.split('.');
       let value = globalThis;
+
       for (const part of parts) value = value && value[part];
       equal(value, undefined, name + ' must not be polyfilled globally');
     }
+
     equal(api.isArray([]), true, 'unrelated array check');
     const normalised = [];
+
     normalised.length = 2;
     equal(api.ensureArray(normalised), normalised, 'array identity without optional APIs');
     equal(0 in normalised, false, 'sparse slots remain absent');
@@ -178,6 +192,7 @@ module.exports = function optionalApiChecks() {
         'Set.prototype.keys'
       ].every(absent);
       const emptySet = api.ensureSet();
+
       equal(held.setSize.call(emptySet), 0, 'normalisation omission is empty');
       equal(emptySet === api.ensureSet(), false, 'normalisation omission is fresh');
       if (brandMissing)
@@ -205,12 +220,15 @@ module.exports = function optionalApiChecks() {
           );
       }
     }
+
     equal(api.isNotNullish(false), true, 'falsy non-nullish value is retained');
     let thenReads = 0;
+
     equal(
       api.isPromiseLike({
         get then() {
           thenReads++;
+
           return function () {
             throw Error('Do not invoke then');
           };
@@ -263,12 +281,14 @@ module.exports = function optionalApiChecks() {
       );
       equal(typeof api.box(held.bigint), 'object', 'box held bigint');
     }
+
     equal(api.toRegExp('a', 'i').test('A'), true, 'regex conversion without optional APIs');
     const hostile = {
       get then() {
         throw Error('must not inspect');
       }
     };
+
     if (absent('Promise') || absent('Promise.resolve')) {
       throws(() => api.toPromise(hostile), 'toPromise requires native Promise.resolve support.');
     } else equal(api.toPromise(held.promise), held.promise, 'native Promise identity');
@@ -276,6 +296,7 @@ module.exports = function optionalApiChecks() {
     throws(() => api.toPlainObject('{'));
     equal(api.toPlainObject([['a', 1]]).a, 1, 'plain entry conversion without optional capabilities');
     const missingKeys = (absent('Reflect') || absent('Reflect.ownKeys')) && absent('Object.getOwnPropertySymbols');
+
     if (missingKeys) {
       throws(() => api.toPlainObject({ a: 1 }));
     } else {
@@ -315,17 +336,21 @@ module.exports = function optionalApiChecks() {
     equal(api.isIterable([]), !absent('Symbol'), 'iterator detection');
     equal(api.isAsyncIterable({}), false, 'async iterator detection');
     const leaf = Object.freeze({ value: 1 });
+
     equal(api.isCircular({ left: leaf, right: { leaf } }), false, 'shared acyclic identity');
     const cycle = {};
+
     cycle.self = cycle;
     equal(api.isCircular(cycle), true, 'actual cycle');
     let reads = 0;
     const shared = {
       get item() {
         reads++;
+
         return null;
       }
     };
+
     equal(api.isCircular({ a: shared, b: shared }), false, 'completed shared child');
     equal(reads, 1, 'shared child is read once');
     for (const [family, value, label] of [
@@ -341,6 +366,7 @@ module.exports = function optionalApiChecks() {
           !absent(family + '.prototype.size') ||
           !absent(family + '.prototype.' + (family === 'Map' ? 'entries' : 'values')) ||
           !absent(family + '.prototype.forEach'));
+
       if (canDetect && absent(family + '.prototype.forEach')) {
         throws(() => api.isCircular(value), 'Native ' + family + ' traversal is unavailable in this runtime.');
       } else {
@@ -349,6 +375,7 @@ module.exports = function optionalApiChecks() {
     }
 
     const matcher = (value) => typeof value === 'number' || typeof value === 'string' || value === null;
+
     equal(api.isArrayOf([1, 'a', null], matcher), true, 'ordinary predicate alternatives');
     equal(api.isArrayOf([{}], matcher), false, 'predicate rejects objects');
     equal(
@@ -387,6 +414,7 @@ module.exports = function optionalApiChecks() {
       throws(() => check(new String('number')));
       throws(() => check({ predicate: api.isNumber }));
     }
+
     throws(() => api.isArrayOf([]));
     throws(() => api.isMapOf({}, 'string'));
     equal(api.isTypeOf, undefined, 'standalone matching is not public');
@@ -411,6 +439,7 @@ module.exports = function optionalApiChecks() {
       equal(api.isSafeInteger(value), safe, 'safe integer');
       if (typeof value === 'number') equal(api.isInteger(Object(value)), integer, 'boxed integer');
     }
+
     equal(api.toInteger('1.9'), 1, 'integer conversion');
     equal(api.toInteger('-1.9'), -1, 'negative integer conversion');
     equal(1 / api.toInteger(-0.5), -Infinity, 'preserved negative zero');
@@ -423,19 +452,23 @@ module.exports = function optionalApiChecks() {
     ]) {
       if (absent(native)) {
         const message = 'Native ' + description + ' conversion is unavailable in this runtime.';
+
         throws(() => api[name](argument), message);
       } else if (native === 'Set' && absent('Set.prototype.add')) {
         throws(() => api[name](argument));
       } else {
         const value = api[name](argument);
+
         equal(value !== undefined, true, name + ' native conversion');
       }
     }
+
     if (!absent('Map')) {
       if (missingKeys) throws(() => api.toMap({ a: 1 }));
       else equal(api.toMap({ a: 1, b: 2 }).get('b'), 2, 'record conversion without optional APIs');
       equal(api.toMap(held.recordIterable).get('from iterator'), 2, 'iterable record precedence without Symbol global');
     }
+
     for (const [native, name] of [
       ['Array.from', 'toArray'],
       ['Set', 'toSet'],
@@ -446,11 +479,14 @@ module.exports = function optionalApiChecks() {
       else {
         const output = api[name](held.symbolRecord);
         const values = [];
+
         for (const item of output) values.push(item);
         equal(name === 'toMap' ? output.get(held.recordSymbol) : values[1], 2, name + ' preserves symbols');
       }
+
       if (name === 'toMap') throws(() => api.toMap([['a']]));
     }
+
     for (const [native, operation, label] of [
       ['Map.prototype.entries', () => api.isMapOf(held.map, 'string', (value) => value === null), 'Map iteration'],
       ['Map.prototype.values', () => api.isBlank(held.map), 'Map iteration'],
@@ -462,12 +498,14 @@ module.exports = function optionalApiChecks() {
       if (absent(native) && !absent(native.split('.')[0]) && !absent(native.split('.')[0] + '.prototype.has'))
         throws(operation, 'Native ' + label + ' is unavailable in this runtime.');
     }
+
     for (const [family, value] of [
       ['Map', held.map],
       ['Set', held.set]
     ]) {
       if (!absent(family) && absent(family + '.prototype.has')) {
         const checked = family === 'Map' ? api.isMapOf(value, 'string', () => true) : api.isSetOf(value, () => true);
+
         equal(checked, false, family + ' classifier remains conservative without has');
         if (!absent('Symbol')) {
           throws(() => api.isEmpty(value));
@@ -475,7 +513,9 @@ module.exports = function optionalApiChecks() {
         }
       }
     }
+
     return count;
   }
+
   return { scenarios, prepare, check };
 };

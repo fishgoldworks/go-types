@@ -5,8 +5,9 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const Types = require('../index.js');
 const scope = {};
+
 vm.runInNewContext(require('../scripts/source-test-loader.js')(), scope);
-const backends = [Types, scope.Types];
+const backends = [Types, scope.goTypes];
 const hinted = [
   ['toNumber', 'number', 42],
   ['toInteger', 'number', 42],
@@ -15,11 +16,19 @@ const hinted = [
   ['toString', 'string', '42'],
   ['toSymbol', 'string', '42']
 ];
+
 function resultValue(name, result) {
-  if (name === 'toDate') return Date.prototype.getTime.call(result);
-  if (name === 'toSymbol') return result.description;
+  if (name === 'toDate') {
+    return Date.prototype.getTime.call(result);
+  }
+
+  if (name === 'toSymbol') {
+    return result.description;
+  }
+
   return result;
 }
+
 function isTypeError(error) {
   // The portable source creates errors in its own realm.
   return error.name === 'TypeError';
@@ -32,10 +41,12 @@ test('scalar conversion reads the exotic coercion hook once and forwards its rec
       const input = {
         get [Symbol.toPrimitive]() {
           trace.push('get');
+
           return function (actualHint) {
             trace.push(actualHint);
             assert.equal(this, input);
             assert.equal(arguments.length, 1);
+
             return name === 'toDate' ? 42 : '42';
           };
         },
@@ -46,6 +57,7 @@ test('scalar conversion reads the exotic coercion hook once and forwards its rec
           throw Error('ordinary coercion must be skipped');
         }
       };
+
       assert.equal(resultValue(name, api[name](input)), expected, name);
       assert.deepEqual(trace, ['get', hint], name);
     }
@@ -59,12 +71,15 @@ test('ordinary scalar coercion reads fallback methods in hint order and stops at
       const second = first === 'valueOf' ? 'toString' : 'valueOf';
       const trace = [];
       const input = { [Symbol.toPrimitive]: null };
+
       Object.defineProperty(input, first, {
         get() {
           trace.push('get ' + first);
+
           return function () {
             trace.push('call ' + first);
             assert.equal(this, input);
+
             return {};
           };
         }
@@ -72,16 +87,20 @@ test('ordinary scalar coercion reads fallback methods in hint order and stops at
       Object.defineProperty(input, second, {
         get() {
           trace.push('get ' + second);
+
           return function () {
             trace.push('call ' + second);
             assert.equal(this, input);
             assert.equal(arguments.length, 0);
+
             return name === 'toDate' ? 42 : '42';
           };
         }
       });
+
       assert.equal(resultValue(name, api[name](input)), expected, name);
       assert.deepEqual(trace, ['get ' + first, 'call ' + first, 'get ' + second, 'call ' + second]);
+
       const early = {
         [Symbol.toPrimitive]: undefined,
         [first]() {
@@ -91,6 +110,7 @@ test('ordinary scalar coercion reads fallback methods in hint order and stops at
           throw Error('must not read after obtaining a primitive');
         }
       };
+
       assert.equal(resultValue(name, api[name](early)), expected);
     }
   }
@@ -105,13 +125,16 @@ test('scalar conversion does not recover from an invalid exotic hook by trying o
           [Symbol.toPrimitive]: hook,
           get valueOf() {
             ordinaryReads++;
+
             return () => 1;
           },
           get toString() {
             ordinaryReads++;
+
             return () => '1';
           }
         };
+
         assert.throws(() => api[name](input), isTypeError, name);
         assert.equal(ordinaryReads, 0);
       }
@@ -127,11 +150,13 @@ test('scalar conversion propagates exact getter and hook failures, including non
           const input = {
             get [Symbol.toPrimitive]() {
               if (failureAtRead) throw reason;
+
               return function () {
                 throw reason;
               };
             }
           };
+
           assert.throws(
             () => api[name](input),
             (error) => error === reason,
@@ -148,9 +173,11 @@ test('numeric and textual conversions honour overridden wrapper coercion, unlike
     for (const make of [() => new Number(3), () => new String('3'), () => Object(3n)]) {
       const input = make();
       const hints = [];
+
       Object.defineProperty(input, Symbol.toPrimitive, {
         value(hint) {
           hints.push(hint);
+
           return '42';
         }
       });
@@ -165,6 +192,7 @@ test('numeric and textual conversions honour overridden wrapper coercion, unlike
 
 test('Date identity survives prototype removal while ordinary timestamp conversion applies TimeClip', () => {
   const foreignDate = vm.runInNewContext('new Date(NaN)');
+
   Object.setPrototypeOf(foreignDate, null);
   Object.defineProperty(foreignDate, Symbol.toPrimitive, {
     get() {
@@ -187,9 +215,11 @@ test('Date identity survives prototype removal while ordinary timestamp conversi
       const value = {
         [Symbol.toPrimitive](hint) {
           trace.push(hint);
+
           return input;
         }
       };
+
       assert.equal(resultValue('toDate', api.toDate(value)), expected);
       assert.deepEqual(trace, ['default']);
     }
@@ -199,6 +229,7 @@ test('Date identity survives prototype removal while ordinary timestamp conversi
 test('Symbol wrappers preserve payload despite removed prototypes, but proxies follow description conversion', () => {
   const boxed = vm.runInNewContext('Object(Symbol.for("go-types-scalar-test"))');
   const symbol = Symbol.prototype.valueOf.call(boxed);
+
   Object.setPrototypeOf(boxed, null);
   Object.defineProperty(boxed, Symbol.toPrimitive, {
     configurable: true,
@@ -209,24 +240,30 @@ test('Symbol wrappers preserve payload despite removed prototypes, but proxies f
   let hookCalls = 0;
   const proxy = new Proxy(boxed, {
     get(target, key) {
-      if (key === Symbol.toPrimitive)
+      if (key === Symbol.toPrimitive) {
         return function (hint) {
           hookCalls++;
           assert.equal(this, proxy);
           assert.equal(hint, 'string');
+
           return 'proxy description';
         };
+      }
+
       throw Error('unexpected property read');
     }
   });
+
   for (const api of backends) {
     assert.equal(api.toSymbol(boxed), symbol);
     const result = api.toSymbol(proxy);
+
     assert.equal(result.description, 'proxy description');
     assert.notEqual(result, symbol);
     assert.equal(Symbol.keyFor(result), undefined);
     // Unlike a direct symbol input, an ordinary hook returning a symbol is not a description.
     assert.throws(() => api.toSymbol({ [Symbol.toPrimitive]: () => symbol }), isTypeError);
   }
+
   assert.equal(hookCalls, backends.length);
 });

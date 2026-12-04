@@ -29,6 +29,7 @@ function signature(item) {
   const optionalValue =
     ['ensureArray', 'ensureSet'].includes(item.name) ||
     (item.group === 'Conversion' && !['toArray', 'toPlainObject', 'parseJson'].includes(item.name));
+
   return (
     item.name +
     '(' +
@@ -42,19 +43,23 @@ function signature(item) {
     ')'
   );
 }
+
 function anchor(item) {
   return signature(item)
     .toLowerCase()
     .replace(/[^\w -]/g, '')
     .replace(/ /g, '-');
 }
+
 function returnType(item) {
   return conversionTypes[item.name] || 'boolean';
 }
+
 function parameters(item) {
   return item.params.split(', ').map((name) => {
     const optional = signature(item).includes(name + '?');
     let type, description;
+
     if (name === 'value') {
       type = [
         'ensureArray',
@@ -81,7 +86,7 @@ function parameters(item) {
     } else if (name === 'flags') {
       type = 'string';
       description =
-        'Native RegExp flags. Omitted or `undefined` preserves a RegExp input’s flags; explicit flags replace them.';
+        'Native `RegExp` flags. Omitted or `undefined` preserves a `RegExp` input’s flags; explicit flags replace them.';
     } else if (name === 'reviver') {
       type = '((this: unknown, key: string, value: unknown, context?: { source?: string }) => unknown) | null';
       description =
@@ -96,36 +101,47 @@ function parameters(item) {
     } else {
       type = 'TypeMatcher';
       const scope = name === 'keyMatcher' ? 'Map keys' : name === 'valueMatcher' ? 'Map values' : 'collection items';
+
       description = 'A required native `typeof` name or synchronous predicate for ' + scope + '.';
     }
+
     if (['ensureArray', 'ensureSet'].includes(item.name) && name === 'value')
       description +=
         item.name === 'ensureSet'
-          ? ' Omit to create an empty Set; explicit undefined or null remains one member.'
-          : ' Omit to create an empty array; explicit undefined or null remains one item.';
+          ? ' Omit to create an empty `Set`; explicit `undefined` or `null` remains one member.'
+          : ' Omit to create an empty array; explicit `undefined` or `null` remains one item.';
+
     return { name, type, description, optional };
   });
 }
+
 function wrap(text, width = 96) {
   // Keep inline code and Markdown links intact so tooltips retain their formatting.
   const words = text.match(/(?:`[^`]*`|\[[^\]]+\]\([^)]*\)|\S)+/g) || [];
   const lines = [];
+
   for (const word of words) {
     if (!lines.length || lines.at(-1).length + word.length + 1 > width) lines.push(word);
     else lines[lines.length - 1] += ' ' + word;
   }
+
   return lines;
 }
+
 function comment(item, { source = false, indent = '' } = {}) {
   const lines = [...wrap(item.summary)];
+
   if (item.tooltip) lines.push('', ...wrap(item.tooltip));
   lines.push('');
   for (const parameter of parameters(item)) {
     // Source inputs accept arbitrary JavaScript values. The declarations own narrowing and overload types.
     const name = source && parameter.optional ? '[' + parameter.name + ']' : parameter.name;
+
     lines.push(...wrap('@param ' + (source ? '{*} ' : '') + name + ' ' + parameter.description));
   }
+
   const type = item.returns || 'boolean';
+
   lines.push(...wrap('@returns ' + (source ? '{' + type + '} ' : '') + item.summaryReturn));
   if (item.errors)
     lines.push(...wrap('@throws ' + (source ? '{*} ' : '') + item.errors.replace(/\[([^\]]+)\]\(#[^)]*\)/g, '$1')));
@@ -134,12 +150,15 @@ function comment(item, { source = false, indent = '' } = {}) {
     const examples = formatExamples(
       item.examples.map((example) => example.expression + '; // => ' + JSON.stringify(example.expected)).join('\n')
     );
+
     lines.push(...examples.split('\n').map((line) => '@example ' + line));
   }
+
   return (
     indent + '/**\n' + lines.map((line) => indent + ' *' + (line ? ' ' + line : '')).join('\n') + '\n' + indent + ' */'
   );
 }
+
 function declarations(source) {
   const byName = new Map(api.map((item) => [item.name, item]));
   const seen = new Set();
@@ -148,12 +167,17 @@ function declarations(source) {
     /(?:^[ \t]*\/\*\*(?:(?!\*\/)[\s\S])*?\*\/[ \t]*\r?\n)?^([ \t]*)function ([A-Za-z]+)(?=[<(])/gm,
     (match, indent, name) => {
       const item = byName.get(name);
+
       if (!item) throw Error('Undocumented declaration: ' + name);
       seen.add(name);
+
       return comment(item, { indent }) + '\n' + indent + 'function ' + name;
     }
   );
+
   if (seen.size !== api.length) throw Error('Missing public declarations for documentation');
+
   return output;
 }
+
 module.exports = { signature, anchor, returnType, parameters, comment, declarations };

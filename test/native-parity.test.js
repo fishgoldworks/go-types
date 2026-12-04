@@ -1,4 +1,5 @@
 'use strict';
+
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
@@ -6,8 +7,9 @@ const T = require('..');
 const sourceLoader = require('../scripts/source-test-loader.js');
 const source = sourceLoader();
 const fallback = {};
+
 vm.runInNewContext(source, fallback);
-const F = fallback.Types;
+const F = fallback.goTypes;
 const constructors = {
   isBoolean: () => new Boolean(false),
   isNumber: () => new Number(NaN),
@@ -48,18 +50,24 @@ const values = [
   Object(1n),
   Object(Symbol('x'))
 ];
+
 for (const create of Object.values(constructors)) {
   for (const proto of [undefined, null, Object.prototype, { custom: true }]) {
     const value = create();
+
     if (proto !== undefined) Object.setPrototypeOf(value, proto);
     values.push(value, new Proxy(value, {}));
   }
+
   const original = create();
+
   values.push(Object.create(Object.getPrototypeOf(original)));
   const revocable = Proxy.revocable(original, {});
+
   revocable.revoke();
   values.push(revocable.proxy);
 }
+
 values.push(
   ...vm.runInNewContext(
     '[new String("x"), new Number(2), new Boolean(false), new Date(0), new Map(), new Set(), /x/, new WeakMap(), new WeakSet(), new ArrayBuffer(4), new SharedArrayBuffer(4), new DataView(new ArrayBuffer(4))]'
@@ -67,6 +75,7 @@ values.push(
 );
 const detached = new ArrayBuffer(4);
 const detachedView = new DataView(detached);
+
 structuredClone(detached, { transfer: [detached] });
 values.push(detached, detachedView);
 function observe(run) {
@@ -76,6 +85,7 @@ function observe(run) {
     return { error: e.name };
   }
 }
+
 for (const name of [
   ...Object.keys(constructors),
   'isArrayBufferView',
@@ -96,10 +106,12 @@ for (const name of [
     }
   });
 }
+
 for (const [name, create] of Object.entries(constructors)) {
   test(name + ' ignores replacement prototypes and hostile tag/coercion properties', () => {
     let reads = 0;
     const descriptors = {};
+
     for (const key of ['valueOf', 'constructor', 'toString', Symbol.toStringTag])
       descriptors[key] = {
         get() {
@@ -109,25 +121,31 @@ for (const [name, create] of Object.entries(constructors)) {
         configurable: true
       };
     const value = create();
+
     Object.setPrototypeOf(value, null);
     Object.defineProperties(value, descriptors);
     const imitation = Object.create(null);
+
     Object.defineProperties(imitation, descriptors);
     for (const api of [T, F]) {
       assert.equal(api[name](value), true);
       assert.equal(api[name](imitation), false);
       assert.equal(api[name](new Proxy(value, {})), false);
     }
+
     assert.equal(reads, 0);
   });
 }
+
 test('container precedence survives changed native prototypes and own length properties', () => {
   let reads = 0;
+
   for (const api of [T, F])
     for (const value of [new Map([['x', null]]), new Set([null]), new String(' ')]) {
       Object.setPrototypeOf(value, Object.prototype);
       if (!(value instanceof String)) {
         const length = Object.getOwnPropertyDescriptor(value, 'length');
+
         if (!length)
           Object.defineProperty(value, 'length', {
             get() {
@@ -136,14 +154,18 @@ test('container precedence survives changed native prototypes and own length pro
             }
           });
       }
+
       assert.equal(api.isEmpty(value), false);
       assert.equal(api.isBlank(value), true);
     }
+
   assert.equal(reads, 0);
 });
+
 test('boxed type names are rejected without inspecting descriptor-like getters', () => {
   for (const api of [T, F]) {
     const name = new String('number');
+
     Object.setPrototypeOf(name, null);
     Object.defineProperty(name, 'predicate', {
       get() {
@@ -154,15 +176,18 @@ test('boxed type names are rejected without inspecting descriptor-like getters',
     assert.throws(() => api.isArrayOf(['1'], name), { name: 'TypeError' });
   }
 });
+
 test('import works without process, with null process, or without optional getBuiltinModule', () => {
   for (const processValue of [null, {}, { getBuiltinModule: undefined }]) {
     const scope = { process: processValue };
+
     vm.runInNewContext(source, scope);
-    assert.equal(scope.Types.isMap(new Map()), true);
-    assert.equal(scope.Types.isMap({}), false);
-    assert.equal(scope.Types.isEmpty({}), true);
+    assert.equal(scope.goTypes.isMap(new Map()), true);
+    assert.equal(scope.goTypes.isMap({}), false);
+    assert.equal(scope.goTypes.isEmpty({}), true);
   }
 });
+
 test(
   'native classifier references are captured before later reassignment',
   { skip: typeof process.getBuiltinModule !== 'function' },
@@ -189,9 +214,11 @@ test(
       ],
       { encoding: 'utf8', timeout: 10000 }
     );
+
     assert.equal(result.status, 0, result.stderr);
   }
 );
+
 test('optional builtin resolver returning no util types falls back cleanly', () => {
   for (const util of [undefined, {}, { types: undefined }]) {
     const scope = {
@@ -201,20 +228,25 @@ test('optional builtin resolver returning no util types falls back cleanly', () 
         }
       }
     };
+
     vm.runInNewContext(source, scope);
-    assert.equal(scope.Types.isNumber(new Number(1)), true);
-    assert.equal(scope.Types.isNumber({}), false);
+    assert.equal(scope.goTypes.isNumber(new Number(1)), true);
+    assert.equal(scope.goTypes.isNumber({}), false);
   }
 });
+
 test('optional SharedArrayBuffer feature absence agrees across native and fallback hosts', () => {
   const foreignValue = new SharedArrayBuffer(4);
+
   for (const processValue of [undefined, { getBuiltinModule: process.getBuiltinModule }]) {
     const scope = { SharedArrayBuffer: undefined, process: processValue };
+
     vm.runInNewContext(source, scope);
-    assert.equal(scope.Types.isSharedArrayBuffer(foreignValue), false);
-    assert.equal(scope.Types.isSharedArrayBuffer({}), false);
+    assert.equal(scope.goTypes.isSharedArrayBuffer(foreignValue), false);
+    assert.equal(scope.goTypes.isSharedArrayBuffer({}), false);
   }
 });
+
 test('real source imports retain intrinsic fallbacks without getBuiltinModule', () => {
   const { spawnSync } = require('node:child_process');
   const result = spawnSync(
@@ -242,5 +274,6 @@ test('real source imports retain intrinsic fallbacks without getBuiltinModule', 
     ],
     { encoding: 'utf8', timeout: 10000 }
   );
+
   assert.equal(result.status, 0, result.stderr);
 });

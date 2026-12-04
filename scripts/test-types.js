@@ -1,13 +1,16 @@
 'use strict';
+
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const { root } = require('./package-layout');
 const { run, withStagedConsumer } = require('./consumer-tools');
+
 function verifyTypes(consumer, executables = [process.execPath], { sourceOnly = false } = {}) {
   const installed = path.join(consumer, 'node_modules', 'go-types');
   const pkg = JSON.parse(fs.readFileSync(path.join(installed, 'package.json'), 'utf8'));
   const compiler = path.join(root, 'node_modules', 'typescript', 'bin', 'tsc');
+
   assert.ok(fs.existsSync(compiler), 'Install the locked development dependencies before declaration verification.');
   for (const filename of [
     'tsconfig.json',
@@ -15,6 +18,7 @@ function verifyTypes(consumer, executables = [process.execPath], { sourceOnly = 
   ]) {
     fs.copyFileSync(path.join(root, 'test/types', filename), path.join(consumer, filename));
   }
+
   run(process.execPath, [compiler, '-p', consumer], consumer);
   run(
     process.execPath,
@@ -39,6 +43,7 @@ function verifyTypes(consumer, executables = [process.execPath], { sourceOnly = 
   run(process.execPath, ['compiled-modern/runtime-safe.cjs'], consumer);
   const assertions = (fs.readFileSync(path.join(consumer, 'runtime-safe.cts'), 'utf8').match(/^assert\(/gm) || [])
     .length;
+
   for (const [source, target] of [
     ['consumer.cts', 'runtime-types.cts'],
     ['callback-receivers.cts', 'callback-receivers.cts'],
@@ -49,15 +54,19 @@ function verifyTypes(consumer, executables = [process.execPath], { sourceOnly = 
   ]) {
     fs.copyFileSync(path.join(root, 'test/runtime', source), path.join(consumer, target));
   }
+
   const { aliases, aliasTypes, esmAliasTypes } = require('./type-alias-fixtures')(pkg);
+
   fs.writeFileSync(path.join(consumer, 'runtime-aliases.cts'), aliasTypes.join('\n') + '\n');
   fs.writeFileSync(path.join(consumer, 'runtime-aliases.mts'), esmAliasTypes.join('\n') + '\n');
   const configurations = [];
+
   for (const [module, resolution] of [
     ['commonjs', 'node'],
     ['Node16', 'node16']
   ]) {
     const output = 'compiled-' + resolution;
+
     fs.writeFileSync(
       path.join(consumer, 'tsconfig-runtime.json'),
       JSON.stringify({
@@ -87,10 +96,13 @@ function verifyTypes(consumer, executables = [process.execPath], { sourceOnly = 
       for (const fixture of ['runtime-es2017', 'runtime-types', 'runtime-aliases', 'callback-receivers']) {
         run(executable, [output + '/' + fixture + '.cjs'], consumer);
       }
+
       if (!sourceOnly) run(executable, [output + '/bundles.cjs'], consumer);
     }
+
     configurations.push({ moduleResolution: resolution, target: 'ES2017', lib: 'ES2017', aliases: aliases.length });
   }
+
   fs.copyFileSync(path.join(root, 'test/runtime/consumer.cts'), path.join(consumer, 'default-import.mts'));
   fs.copyFileSync(
     path.join(root, 'test/runtime/callback-receivers.cts'),
@@ -121,29 +133,40 @@ function verifyTypes(consumer, executables = [process.execPath], { sourceOnly = 
   );
   for (const executable of new Set(executables)) {
     const version = run(executable, ['--version'], consumer);
+
     if (require('./runtime-support')(version)) {
       run(executable, ['compiled-esm/default-import.mjs'], consumer);
       run(executable, ['compiled-esm/callback-receivers.mjs'], consumer);
       run(executable, ['compiled-esm/runtime-aliases.mjs'], consumer);
       if (!sourceOnly) run(executable, ['compiled-esm/bundles-umd.mjs'], consumer);
     }
+
     if (!sourceOnly && Number(version.trim().slice(1).split('.')[0]) >= 14) {
       run(executable, ['compiled-esm/bundles-esm.mjs'], consumer);
     }
   }
+
+  // Standalone and installed-package checks must enforce the same compiler contracts.
+  const compatibility = run(
+    process.execPath,
+    [path.join(__dirname, 'test-types-compat.js'), '--package', installed],
+    consumer
+  ).trim();
+
   return {
     modernRuntimeAssertions: assertions,
     configurations,
     emittedEsm: true,
     esmAliases: aliases.length,
-    bundleImports: 5
+    bundleImports: 5,
+    compatibility
   };
 }
+
 module.exports = verifyTypes;
 if (require.main === module)
   withStagedConsumer((consumer) => {
     console.log(JSON.stringify(verifyTypes(consumer), null, 2));
-    require('./test-types-compat')({ directory: path.join(consumer, 'node_modules/go-types') });
   }).catch((error) => {
     console.error(error);
     process.exitCode = 1;

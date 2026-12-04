@@ -1,4 +1,5 @@
 'use strict';
+
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
@@ -18,6 +19,7 @@ function inHost(body, ...args) {
     ],
     { cwd: path.resolve(__dirname, '..'), encoding: 'utf8', timeout: 10000 }
   );
+
   if (result.error) throw result.error;
   assert.equal(result.status, 0, result.stdout + result.stderr);
 }
@@ -28,8 +30,10 @@ test('Error checks capture an available native classifier before later reassignm
     // supported runtimes that do not yet expose Error.isError itself.
     Error.isError = require('node:util').types.isNativeError;
     const isError = require('./src/isError');
+
     Error.isError = () => false;
     const tagged = new Error('native brand');
+
     tagged[Symbol.toStringTag] = 'CustomError';
     for (const value of [
       new Error(),
@@ -39,6 +43,7 @@ test('Error checks capture an available native classifier before later reassignm
     ]) {
       assert.equal(isError(value), true);
     }
+
     for (const value of [null, {}, Object.create(Error.prototype), { [Symbol.toStringTag]: 'Error' }]) {
       assert.equal(isError(value), false);
     }
@@ -48,11 +53,14 @@ test('Error checks capture an available native classifier before later reassignm
 test('Error fallback recognises genuine errors and rejects imitations across realms', () => {
   inHost(() => {
     const nativeIsError = Error.isError;
+
     Error.isError = undefined;
     const isError = require('./src/isError');
+
     Error.isError = nativeIsError;
     class CustomError extends Error {}
     const detachedPrototype = new Error('no prototype');
+
     Object.setPrototypeOf(detachedPrototype, null);
     for (const value of [
       new Error('local'),
@@ -63,6 +71,7 @@ test('Error fallback recognises genuine errors and rejects imitations across rea
     ]) {
       assert.equal(isError(value), true);
     }
+
     for (const value of [
       undefined,
       null,
@@ -80,8 +89,10 @@ test('Error fallback recognises genuine errors and rejects imitations across rea
     ]) {
       assert.equal(isError(value), false);
     }
+
     // Restoring the host feature must not change the backend already captured.
     const taggedError = new Error('custom tag');
+
     taggedError[Symbol.toStringTag] = 'CustomError';
     assert.equal(isError(taggedError), false);
   });
@@ -98,11 +109,14 @@ test('Error fallback refuses own and inherited tags without invoking their gette
         throw new Error('tag getter must not run');
       }
     });
+
     for (const value of [tagged, Object.create(tagged), { [Symbol.toStringTag]: 'Error' }]) {
       assert.equal(isError(value), false);
     }
+
     assert.equal(reads, 0);
     const failure = new Error('application proxy trap');
+
     assert.throws(
       () =>
         isError(
@@ -118,6 +132,7 @@ test('Error fallback refuses own and inherited tags without invoking their gette
       (error) => error === failure
     );
     const revoked = Proxy.revocable({}, {});
+
     revoked.revoke();
     assert.throws(() => isError(revoked.proxy), TypeError);
   });
@@ -129,6 +144,7 @@ test('Error fallback retains its captured string intrinsic after reassignment', 
     const isError = require('./src/isError');
     const original = Object.prototype.toString;
     let genuine, imitation;
+
     try {
       Object.prototype.toString = () => '[object Error]';
       genuine = isError(new Error('real'));
@@ -136,6 +152,7 @@ test('Error fallback retains its captured string intrinsic after reassignment', 
     } finally {
       Object.prototype.toString = original;
     }
+
     assert.equal(genuine, true);
     assert.equal(imitation, false);
   });
@@ -155,6 +172,7 @@ for (const [name, constructorName] of [
         class Child extends Local {}
         globalThis[constructorName] = Local;
         const check = require('./src/' + name);
+
         assert.equal(check(new Local()), true);
         assert.equal(check(new Child()), true);
         for (const value of [
@@ -166,11 +184,14 @@ for (const [name, constructorName] of [
         ]) {
           assert.equal(check(value), false);
         }
+
         const previous = new Local();
+
         globalThis[constructorName] = class Replacement {};
         assert.equal(check(previous), false);
         assert.equal(check(new globalThis[constructorName]()), true);
         const failure = new Error('custom instance hook');
+
         Object.defineProperty(globalThis[constructorName], Symbol.hasInstance, {
           value() {
             throw failure;
@@ -203,9 +224,11 @@ for (const [name, constructorName] of [
       (name, constructorName) => {
         const Constructor = globalThis[constructorName];
         const genuine = constructorName === 'SharedArrayBuffer' ? new Constructor(4) : new Constructor();
+
         globalThis[constructorName] = undefined;
         process.getBuiltinModule = undefined;
         const check = require('./src/' + name);
+
         for (const value of [genuine, {}, Object.create(null), null, undefined, () => {}]) {
           assert.equal(check(value), false);
         }
@@ -225,9 +248,11 @@ test('Error fallback declines foreign tagged objects when the local tag key is u
       }),
       error: new Error('foreign')
     })`);
+
     Error.isError = undefined;
     globalThis.Symbol = undefined;
     const isError = require('./src/isError');
+
     assert.equal(isError(foreign.spoof), false);
     assert.equal(isError(foreign.getter), false);
     assert.equal(isError(foreign.error), false);

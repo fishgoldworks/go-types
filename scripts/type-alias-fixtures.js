@@ -1,4 +1,5 @@
 'use strict';
+
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const names = require('./exports.json');
@@ -17,8 +18,10 @@ module.exports = function aliasFixtures(pkg) {
     'type IsAny<T> = 0 extends (1 & T) ? true : false;',
     'type NotAny<T extends false> = T;'
   ];
+
   for (const [index, alias] of aliases.entries()) {
     const name = path.posix.basename(alias).replace(/\.js$/, '');
+
     assert.ok(names.includes(name), 'Unknown public alias: ' + alias);
     aliasTypes.push(
       'import alias' + index + ' = require(' + JSON.stringify('go-types/' + alias.slice(2)) + ');',
@@ -57,5 +60,6 @@ module.exports = function aliasFixtures(pkg) {
         ');'
     );
   }
+
   return { aliases, aliasTypes, esmAliasTypes };
 };

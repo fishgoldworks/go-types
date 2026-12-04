@@ -21,4 +21,5 @@ const nativeCheck =
 function isInteger(value) {
   return nativeCheck(typeof value === 'number' ? value : getNumberValue(value));
 }
+
 module.exports = isInteger;

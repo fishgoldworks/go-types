@@ -8,17 +8,27 @@ const isNumberObject =
 // Resolve the backend once. Native classification avoids exception-driven object
 // rejection on Node; the intrinsic fallback keeps identical portable semantics.
 function nativeNumberValue(value) {
-  if (typeof value === 'number') return value;
+  if (typeof value === 'number') {
+    return value;
+  }
+
   return isNumberObject(value) ? numberValueOf.call(value) : undefined;
 }
 
 function intrinsicNumberValue(value) {
-  if (typeof value === 'number') return value;
-  if (!isObject(value)) return undefined;
+  if (typeof value === 'number') {
+    return value;
+  }
+
+  if (!isObject(value)) {
+    return undefined;
+  }
+
   try {
     return numberValueOf.call(value);
   } catch (error) {
     return undefined;
   }
 }
+
 module.exports = isNumberObject ? nativeNumberValue : intrinsicNumberValue;

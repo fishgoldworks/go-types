@@ -1,4 +1,5 @@
 'use strict';
+
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
@@ -11,12 +12,15 @@ for (const [name, Native] of [
   test(name + ' creates fresh empty collections for omitted or nullish input', () => {
     for (const value of [undefined, null]) {
       const first = Types[name](value);
+
       assert.equal(Object.getPrototypeOf(first), Native.prototype);
       assert.equal(first.size, 0);
       assert.notEqual(first, Types[name](value));
     }
+
     assert.equal(Types[name]().size, 0);
   });
+
   test(name + ' rejects non-iterables and malformed synchronous iterators', () => {
     for (const value of [
       1,
@@ -28,8 +32,10 @@ for (const [name, Native] of [
     ])
       assert.throws(() => Types[name](value), TypeError);
   });
+
   test(name + ' propagates iterator access and execution failures unchanged', () => {
     const failure = new Error('iteration failed');
+
     for (const value of [
       {
         get [Symbol.iterator]() {
@@ -54,13 +60,17 @@ for (const [name, Native] of [
         (error) => error === failure
       );
   });
+
   test(name + ' consumes a one-shot iterable exactly once', () => {
     let calls = 0;
+
     function* items() {
       calls++;
       yield name === 'toMap' ? ['key', 1] : 1;
     }
+
     const input = items();
+
     assert.equal(calls, 0);
     assert.equal(Types[name](input).size, 1);
     assert.equal(calls, 1);
@@ -76,6 +86,7 @@ test('toMap copies shallowly, retaining key identity and insertion order when ke
     ['second', 2]
   ]);
   const copy = Types.toMap(input);
+
   assert.notEqual(copy, input);
   assert.equal(copy.get(key), value);
   copy.set('third', 3);
@@ -88,6 +99,7 @@ test('toMap copies shallowly, retaining key identity and insertion order when ke
     [NaN, 4],
     [-0, 5]
   ]);
+
   assert.deepEqual(
     [...repeated],
     [
@@ -98,14 +110,18 @@ test('toMap copies shallowly, retaining key identity and insertion order when ke
     ]
   );
 });
+
 test('toMap rejects inherited, missing, extra and non-array entry slots', () => {
   const entry = Object.create({ 0: 'inherited', 1: 7 });
+
   for (const pair of [entry, [], ['extra', 2, 3]]) assert.throws(() => Types.toMap([pair]), TypeError);
   assert.equal(Types.toMap('').size, 0);
   for (const value of ['ab', [1], [null], [undefined], Array(1)]) assert.throws(() => Types.toMap(value), TypeError);
 });
+
 test('toMap closes the input iterator on invalid entries and entry-getter failures', () => {
   const failure = Error('entry read failed');
+
   for (const entry of [
     1,
     Object.defineProperty(['key', 1], '0', {
@@ -120,6 +136,7 @@ test('toMap closes the input iterator on invalid entries and entry-getter failur
     })
   ]) {
     let closed = 0;
+
     function* entries() {
       try {
         yield entry;
@@ -128,6 +145,7 @@ test('toMap closes the input iterator on invalid entries and entry-getter failur
         closed++;
       }
     }
+
     assert.throws(
       () => Types.toMap(entries()),
       (error) => (entry === 1 ? error instanceof TypeError : error === failure)
@@ -135,33 +153,42 @@ test('toMap closes the input iterator on invalid entries and entry-getter failur
     assert.equal(closed, 1);
   }
 });
+
 test('toMap copies foreign maps into an ordinary local Map', () => {
   const foreign = vm.runInNewContext('new Map([["key", { value: 1 }]])');
   const result = Types.toMap(foreign);
+
   assert.equal(Object.getPrototypeOf(result), Map.prototype);
   assert.equal(result.get('key'), foreign.get('key'));
 });
+
 test('toSet deduplicates native values and preserves object identity and insertion order', () => {
   const object = {};
   const result = Types.toSet([3, 1, 3, NaN, NaN, -0, 0, object, object, {}]);
+
   assert.deepEqual([...result].slice(0, 5), [3, 1, NaN, 0, object]);
   assert.equal(result.size, 6);
   const copy = Types.toSet(result);
+
   assert.notEqual(copy, result);
   assert.equal(copy.has(object), true);
   copy.add('new');
   assert.equal(result.has('new'), false);
 });
+
 test('toSet reads strings by code point, sparse slots, and typed arrays', () => {
   assert.deepEqual([...Types.toSet('A😀A')], ['A', '😀']);
   assert.deepEqual([...Types.toSet(Array(2))], [undefined]);
   assert.deepEqual([...Types.toSet(new Uint8Array([2, 1, 2]))], [2, 1]);
   const entries = Types.toSet(new Map([['key', 1]]));
+
   assert.deepEqual([...entries], [['key', 1]]);
 });
+
 test('toSet copies foreign sets into an ordinary local Set', () => {
   const foreign = vm.runInNewContext('new Set([{ value: 1 }, 2])');
   const result = Types.toSet(foreign);
+
   assert.equal(Object.getPrototypeOf(result), Set.prototype);
   assert.equal([...result][0], [...foreign][0]);
 });

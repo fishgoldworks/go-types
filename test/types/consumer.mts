@@ -19,11 +19,14 @@ import Types, {
   type TypedArray
 } from 'go-types';
 function expectType<T>(_value: T): void {}
+
 const value = null as unknown;
 const filtered = [0, false, '', null, undefined].filter(isNotNullish);
+
 expectType<(number | boolean | string)[]>(filtered);
 // @ts-expect-error null was removed by filtering.
 const nullable: null = filtered[0];
+
 if (isNullish(value)) expectType<null | undefined>(value);
 if (isSymbol(value)) expectType<symbol>(value);
 if (isBigInt(value)) expectType<bigint>(value);
@@ -33,24 +36,29 @@ if (isNumber(value)) {
   // @ts-expect-error boxed Numbers must not narrow to primitive number.
   expectType<number>(value);
 }
+
 if (isString(value)) {
   // @ts-expect-error native brand validation is not a structural TypeScript type guard.
   expectType<string | String>(value);
   // @ts-expect-error boxed Strings must not narrow to primitive string.
   expectType<string>(value);
 }
+
 // @ts-expect-error the boxed identity contract cannot promise structural narrowing.
 if (isBoolean(value)) expectType<boolean | Boolean>(value);
 const maybeNumber = Math.random() ? 1.5 : 'value';
+
 if (!isInteger(maybeNumber)) {
   expectType<number | string>(maybeNumber);
   // @ts-expect-error a failed integer check can still leave a fractional number.
   expectType<string>(maybeNumber);
 }
+
 if (isPlainObject(value)) {
   // @ts-expect-error plainness is prototype classification, not a schema.
   expectType<{ name: string }>(value);
 }
+
 // @ts-expect-error structural array-like interfaces are broader than actual array identity.
 if (isArray(value)) expectType<unknown[]>(value);
 if (isTypedArray(value)) {
@@ -59,7 +67,9 @@ if (isTypedArray(value)) {
   // @ts-expect-error boolean validation does not assert unknown has an index signature.
   expectType<number | bigint>(value[0]);
 }
+
 const onlyStrings = (value: unknown): value is string => typeof value === 'string';
+
 expectType<string[]>([1, 'a', null].filter(onlyStrings));
 // @ts-expect-error composite/collection specifications do not imply two-sided type narrowing.
 if (isArrayOf(value, 'number')) expectType<number[]>(value);
@@ -68,6 +78,7 @@ if (isSetOf(value, 'number')) expectType<Set<number>>(value);
 // @ts-expect-error composite/collection specifications do not imply two-sided type narrowing.
 if (isMapOf(value, 'string', 'number')) expectType<Map<string, number>>(value);
 const config: TypeMatcher = Types.isNumber;
+
 Types.isArrayOf([1], config);
 // @ts-expect-error misspelled typeof name.
 isArrayOf(value, 'nubmer');
@@ -81,10 +92,12 @@ if (isIteratorLike(value)) {
   // @ts-expect-error next presence does not prove the full iterator contract.
   expectType<Iterator<unknown>>(value);
 }
+
 if (isAsyncIterable(value)) {
   // @ts-expect-error method presence does not prove returned iterators are valid.
   expectType<AsyncIterable<unknown>>(value);
 }
+
 import arrayCheck from 'go-types/isArray';
 import numericCheck from 'go-types/src/isNumeric.js';
 expectType<boolean>(arrayCheck([]));
@@ -120,6 +133,7 @@ expectType<number>(toNumber('1.9'));
 expectType<string>(convertToString(Symbol('x')));
 expectType<symbol>(toSymbol('x'));
 const originalObject = { score: 1 };
+
 expectType<Partial<typeof originalObject>>(toPlainObject(originalObject));
 // @ts-expect-error JSON text is not a plain-object conversion source.
 toPlainObject('{}');
@@ -135,6 +149,7 @@ import { toMap, toSet, type ConvertedMap, type ConvertedSet } from 'go-types';
 import focusedMap from 'go-types/toMap';
 import legacySet from 'go-types/src/conversion/toSet.js';
 const entries = [['key', 1]] as const;
+
 expectType<Map<'key', 1>>(toMap(entries));
 expectType<Map<string, number>>(toMap(new Map<string, number>([['key', 1]])));
 expectType<Map<string, number>>(toMap(new Map<string, number>() as ReadonlyMap<string, number>));
@@ -157,6 +172,7 @@ expectType<Map<number, 1>>(toMap(entries));
 expectType<Set<number>>(toSet('abc'));
 
 const recordMapInput = { a: 1, b: 2 } as const;
+
 expectType<Map<string, 1 | 2>>(toMap(recordMapInput));
 expectType<Map<string, 1 | 2>>(focusedMap(recordMapInput));
 // @ts-expect-error object keys are strings, not numeric values.

@@ -83,6 +83,7 @@ import removedSourceisBlankIterable = require('go-types/src/isBlankIterable.js')
 import isDocumentFragment = require('go-types/isDocumentFragment');
 const namespaceFragmentResult: boolean = Types.isDocumentFragment({});
 const focusedFragmentResult: boolean = isDocumentFragment({});
+
 // @ts-expect-error isFragment has been renamed.
 Types.isFragment({});
 // @ts-expect-error Renamed function subpaths have no CommonJS declaration.
@@ -94,6 +95,7 @@ import oldSourceFragment = require('go-types/src/isFragment.js');
 import isCircular = require('go-types/isCircular');
 const namespaceCircularResult: boolean = Types.isCircular({});
 const focusedCircularResult: boolean = isCircular({});
+
 // @ts-expect-error isCyclic has been renamed.
 Types.isCyclic({});
 // @ts-expect-error The previous function subpath has no declaration.

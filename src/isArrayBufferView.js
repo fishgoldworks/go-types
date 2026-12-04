@@ -1,6 +1,7 @@
 const nativeIsView = typeof ArrayBuffer === 'function' ? ArrayBuffer.isView : undefined;
 const isDataView = require('./isDataView');
 const isTypedArray = require('./isTypedArray');
+
 /**
  * Checks whether a value is a native typed array or `DataView`.
  *
@@ -18,4 +19,5 @@ const isTypedArray = require('./isTypedArray');
 function isArrayBufferView(value) {
   return typeof nativeIsView === 'function' ? nativeIsView(value) : isDataView(value) || isTypedArray(value);
 }
+
 module.exports = isArrayBufferView;

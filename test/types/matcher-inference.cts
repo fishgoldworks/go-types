@@ -3,6 +3,7 @@ import isArrayOf = require('go-types/isArrayOf');
 
 type IsAny<V> = 0 extends 1 & V ? true : false;
 function expectFalse<V extends false>(): void {}
+
 function expectType<V>(_value: V): void {}
 
 const check = isArrayOf([1], function (value) {
@@ -10,8 +11,10 @@ const check = isArrayOf([1], function (value) {
   expectType<undefined>(this);
   // @ts-expect-error A reusable predicate receives unknown input.
   void value.member;
+
   return typeof value === 'number';
 });
+
 expectType<boolean>(check);
 T.isArrayLikeOf({ length: 0 }, (value) => value === null);
 T.isSetOf(new Set(), 'object');
@@ -44,4 +47,5 @@ function checkNarrowing(value: unknown): void {
     expectType<number[]>(value);
   }
 }
+
 checkNarrowing(1);

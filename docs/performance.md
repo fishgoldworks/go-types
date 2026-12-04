@@ -18,13 +18,13 @@ Numeric checks use the captured native Number-object classifier before unboxing 
 
 ## Import granularity
 
-Root named ESM exports point directly to per-function implementations so bundlers can omit unused functions. `sideEffects: false` and the existing focused imports are retained. The default export still exposes the full namespace, and CommonJS/ESM share the same function instances.
+Root named ESM exports point directly to per-function implementations so bundlers can omit unused functions. The generated `sideEffects` list retains the readable and minified UMD bundles because they can install a browser global; other modules can be omitted when unused. Focused imports remain available. The default export still exposes the full namespace, and CommonJS/ESM share the same function instances.
 
 This is a bundler optimisation, not native Node lazy loading. Use `import isArray from 'go-types/isArray'` to load only that implementation in Node. `npm run test:tree-shaking` performs an actual esbuild consumer-bundle check and compares root named versus focused imports while rejecting unrelated matcher/conversion code in the output.
 
 ## Repeated validation
 
-Collection checks such as `isArrayOf` validate a type-name string or predicate once per call and reuse it for their entries. Predicate closures retain their live state.
+Collection checks such as [`isArrayOf`](API.md#isarrayofvalue-matcher) validate a type-name string or predicate once per call and reuse it for their entries. Predicate closures retain their live state.
 
 Use the logic utilities in [go-fns](https://github.com/fishgoldworks/go-fns) to combine existing predicates into reusable functions. Go Types does not depend on go-fns.
 

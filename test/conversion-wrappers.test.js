@@ -1,4 +1,5 @@
 'use strict';
+
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
@@ -7,12 +8,14 @@ const T = require('../index');
 for (const value of [false, true, 0, -0, NaN, Infinity, '', 'text', Symbol('key'), 12n]) {
   test('box and unbox preserve the primitive payload: ' + String(value), () => {
     const boxed = T.box(value);
+
     assert.equal(typeof boxed, 'object');
     assert.equal(T.unbox(boxed), value);
     assert.equal(T.unbox(value), value);
     assert.equal(T.box(boxed), boxed);
   });
 }
+
 test('boxing and unboxing preserve nullish and omitted values', () => {
   for (const fn of [T.box, T.unbox]) {
     assert.equal(fn(), undefined);
@@ -20,6 +23,7 @@ test('boxing and unboxing preserve nullish and omitted values', () => {
     assert.equal(fn(null), null);
   }
 });
+
 test('objects, functions and proxies are preserved without observable inspection', () => {
   const hostile = new Proxy(
     {},
@@ -33,6 +37,7 @@ test('objects, functions and proxies are preserved without observable inspection
     }
   );
   const revoked = Proxy.revocable({}, {});
+
   revoked.revoke();
   for (const value of [
     {
@@ -52,6 +57,7 @@ test('objects, functions and proxies are preserved without observable inspection
     assert.equal(T.unbox(value), value);
   }
 });
+
 test('unbox accepts foreign wrappers, subclasses and ignores overridden hooks', () => {
   for (const [code, expected] of [
     ['new Number(3)', 3],
@@ -60,6 +66,7 @@ test('unbox accepts foreign wrappers, subclasses and ignores overridden hooks', 
     ['Object(12n)', 12n]
   ]) {
     const value = vm.runInNewContext(code);
+
     for (const key of ['valueOf', 'toString', Symbol.toPrimitive, Symbol.toStringTag]) {
       Object.defineProperty(value, key, {
         get() {
@@ -67,16 +74,21 @@ test('unbox accepts foreign wrappers, subclasses and ignores overridden hooks', 
         }
       });
     }
+
     assert.equal(T.unbox(value), expected);
   }
+
   assert.equal(T.unbox(new (class extends Number {})(4)), 4);
   const symbol = Symbol('key');
   const boxed = Object(symbol);
+
   boxed.valueOf = () => {
     throw Error('hook');
   };
+
   assert.equal(T.unbox(boxed), symbol);
 });
+
 test('toRegExp uses native patterns and flags, without slash parsing or escaping', () => {
   assert.equal(T.toRegExp().source, '(?:)');
   assert.equal(T.toRegExp(null).source, 'null');
@@ -87,30 +99,38 @@ test('toRegExp uses native patterns and flags, without slash parsing or escaping
   assert.throws(() => T.toRegExp('a', 'gg'), SyntaxError);
   assert.throws(() => T.toRegExp(Symbol()), TypeError);
 });
+
 test('toRegExp preserves native identity and copy/lastIndex behaviour', () => {
   const value = /a/g;
+
   value.lastIndex = 2;
   assert.equal(T.toRegExp(value), value);
   assert.equal(T.toRegExp(value).lastIndex, 2);
   const copy = T.toRegExp(value, 'i');
+
   assert.notEqual(copy, value);
   assert.equal(copy.source, 'a');
   assert.equal(copy.flags, 'i');
   assert.equal(copy.lastIndex, 0);
   const foreign = vm.runInNewContext('/a/g');
+
   assert.notEqual(T.toRegExp(foreign), foreign);
   assert.equal(T.toRegExp(foreign).source, 'a');
   assert.equal(T.toRegExp(new (class extends RegExp {})('a')).constructor, RegExp);
 });
+
 test('toRegExp never returns a regex-shaped ordinary object', () => {
   const fake = { [Symbol.match]: true, constructor: RegExp, source: 'a', flags: 'i' };
   const result = T.toRegExp(fake);
+
   assert.notEqual(result, fake);
   assert.equal(T.isRegExp(result), true);
   assert.equal(result.test('A'), true);
 });
+
 test('toRegExp propagates native coercion errors unchanged', () => {
   const error = new Error('coercion');
+
   assert.throws(
     () =>
       T.toRegExp({
@@ -121,6 +141,7 @@ test('toRegExp propagates native coercion errors unchanged', () => {
     (e) => e === error
   );
   const value = /a/;
+
   Object.defineProperty(value, 'constructor', {
     get() {
       throw error;
@@ -131,21 +152,27 @@ test('toRegExp propagates native coercion errors unchanged', () => {
     (e) => e === error
   );
 });
+
 test('toPromise resolves values, preserves native promises and does not invoke functions', async () => {
   assert.equal(await T.toPromise(), undefined);
   assert.equal(await T.toPromise(3), 3);
   const input = { a: 1 };
+
   assert.equal(await T.toPromise(input), input);
   const fn = () => {
     throw Error('called');
   };
+
   assert.equal(await T.toPromise(fn), fn);
   const promise = Promise.resolve(2);
+
   assert.equal(T.toPromise(promise), promise);
 });
+
 test('toPromise adopts foreign promises and nested thenables', async () => {
   const foreign = vm.runInNewContext('Promise.resolve(4)');
   const result = T.toPromise(foreign);
+
   assert.notEqual(result, foreign);
   assert.equal(await result, 4);
   let calls = 0;
@@ -161,13 +188,16 @@ test('toPromise adopts foreign promises and nested thenables', async () => {
     }
   };
   const adopted = T.toPromise(thenable);
+
   assert.equal(calls, 0);
   assert.equal(await adopted, 5);
   assert.equal(calls, 1);
 });
+
 test('toPromise retains native rejection and synchronous error distinctions', async () => {
   const error = new Error('rejection');
   const rejected = Promise.reject(error);
+
   assert.equal(T.toPromise(rejected), rejected);
   await assert.rejects(rejected, (e) => e === error);
   await assert.rejects(
@@ -187,6 +217,7 @@ test('toPromise retains native rejection and synchronous error distinctions', as
     (e) => e === error
   );
   const value = Promise.resolve(1);
+
   Object.defineProperty(value, 'constructor', {
     get() {
       throw error;
@@ -197,6 +228,7 @@ test('toPromise retains native rejection and synchronous error distinctions', as
     (e) => e === error
   );
 });
+
 for (const backend of [false, true]) {
   for (const constructor of ['Symbol', 'BigInt']) {
     for (const mode of ['deleted', 'undefined']) {
@@ -204,6 +236,7 @@ for (const backend of [false, true]) {
         const { moduleLoader, environment } = require('./fixtures/verify-optional-apis.cjs');
         const { context } = environment([], backend);
         const wrapper = vm.runInContext('Object(' + constructor + '("12"))', context);
+
         vm.runInContext(
           mode === 'deleted'
             ? 'delete ' + constructor + '.prototype.valueOf'
@@ -211,13 +244,16 @@ for (const backend of [false, true]) {
           context
         );
         const unbox = moduleLoader(require('node:path').resolve(__dirname, '..'), context)('src/conversion/unbox.js');
+
         assert.equal(unbox(wrapper), wrapper);
         const ordinary = {};
+
         assert.equal(unbox(ordinary), ordinary);
       });
     }
   }
 }
+
 test('converters retain captured built-ins and payload methods after initialisation', async () => {
   const { moduleLoader, environment } = require('./fixtures/verify-optional-apis.cjs');
   const { context } = environment([]);
@@ -228,6 +264,7 @@ test('converters retain captured built-ins and payload methods after initialisat
     promise = load('src/conversion/toPromise.js');
   const input = vm.runInContext('Object(Symbol("held"))', context);
   const primitive = vm.runInContext('Symbol.prototype.valueOf', context).call(input);
+
   vm.runInContext(
     'Object = RegExp = function(){throw Error("replaced")}; Symbol.prototype.valueOf = function(){throw Error("replaced")}; Promise.resolve = function(){throw Error("replaced")}; Promise = undefined;',
     context

@@ -1,4 +1,5 @@
 'use strict';
+
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -21,6 +22,7 @@ for (const [name, check] of checks) {
         false
       );
     }
+
     for (const result of [true, 1, -1, Infinity, 'false', [], {}, new Boolean(false), Symbol(), 1n]) {
       assert.equal(
         check(() => result),
@@ -31,6 +33,7 @@ for (const [name, check] of checks) {
 
   test(name + ' does not inspect, coerce or await a truthy object result', () => {
     const revoked = Proxy.revocable({}, {});
+
     revoked.revoke();
     const opaque = new Proxy(
       {},
@@ -45,6 +48,7 @@ for (const [name, check] of checks) {
         throw Error('must not coerce');
       }
     };
+
     assert.equal(
       check(() => revoked.proxy),
       true
@@ -70,6 +74,7 @@ for (const [name, check] of checks) {
   test(name + ' propagates thrown callback values unchanged', () => {
     for (const failure of [undefined, null, 'failure', new Error('failure')]) {
       let caught = false;
+
       try {
         check(() => {
           throw failure;
@@ -78,6 +83,7 @@ for (const [name, check] of checks) {
         caught = true;
         assert.equal(error, failure);
       }
+
       assert.equal(caught, true);
     }
   });
@@ -85,6 +91,7 @@ for (const [name, check] of checks) {
 
 test('truthy collection matches retain short-circuiting and Map key-before-value order', () => {
   const calls = [];
+
   assert.equal(
     T.isMapOf(
       new Map([
@@ -94,10 +101,12 @@ test('truthy collection matches retain short-circuiting and Map key-before-value
       ]),
       (key) => {
         calls.push(key);
+
         return key === 'second' ? '' : key;
       },
       (value) => {
         calls.push(value);
+
         return value;
       }
     ),
@@ -110,9 +119,11 @@ test('truthy collection matches retain short-circuiting and Map key-before-value
     [T.isSetOf, new Set([1, 0, 3])]
   ]) {
     const seen = [];
+
     assert.equal(
       check(input, (value) => {
         seen.push(value);
+
         return value;
       }),
       false
@@ -141,9 +152,11 @@ test('conditional conversion helpers and their implementation files are absent',
     'toPromiseIf',
     'parseJsonIf'
   ];
+
   for (const name of names) {
     assert.equal(Object.hasOwn(T, name), false, name);
     assert.equal(fs.existsSync(path.join(__dirname, '../src/conversion', name + '.js')), false, name);
   }
+
   assert.equal(fs.existsSync(path.join(__dirname, '../src/util/shouldConvert.js')), false);
 });

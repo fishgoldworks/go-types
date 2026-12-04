@@ -1,7 +1,9 @@
 'use strict';
+
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const T = require('../index.js');
+
 function outcome(run) {
   try {
     return { value: run() };
@@ -19,6 +21,7 @@ const conversions = {
   toNumber: (value) => Number(value),
   toString: (value) => String(value)
 };
+
 test('toArray preserves native iteration for supported iterable collections', () => {
   for (const value of [[1, 2], Array(2), 'A\u{1F600}B', new Set([1, 2]), new Map([['a', 1]]), new Uint8Array([2, 1])]) {
     assert.deepEqual(T.toArray(value), Array.from(value));
@@ -65,10 +68,12 @@ const inputFactories = [
     }
   })
 ];
+
 for (const [name, native] of Object.entries(conversions)) {
   test(name + ' agrees with independent native-conversion expectations', () => {
     for (const make of inputFactories) {
       const value = make();
+
       assert.deepEqual(
         outcome(() => T[name](value)),
         outcome(() => native(value))

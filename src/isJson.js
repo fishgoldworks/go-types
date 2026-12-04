@@ -21,9 +21,11 @@ function isJson(value) {
   if (!isString(value)) {
     return false;
   }
+
   try {
     // Unbox the string without invoking a user-defined toString method.
     parse(stringValueOf.call(value));
+
     return true;
   } catch (error) {
     return false;

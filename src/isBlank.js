@@ -10,6 +10,7 @@ const stringValueOf = String.prototype.valueOf;
 const mapValues = typeof Map === 'function' ? Map.prototype.values : undefined;
 const setValues = typeof Set === 'function' ? Set.prototype.values : undefined;
 const nonSpace = /\S/;
+
 /**
  * Checks whether a value is nullish, an empty or whitespace-only string, or a supported collection
  * containing only nullish values.
@@ -34,35 +35,65 @@ const nonSpace = /\S/;
  * @example isBlank(['   ']);                  // => false
  */
 function isBlank(value) {
-  if (value === null || value === undefined) return true;
+  if (value === null || value === undefined) {
+    return true;
+  }
+
   if (!isArray(value)) {
-    if (isString(value)) return !nonSpace.test(stringValueOf.call(value));
+    if (isString(value)) {
+      return !nonSpace.test(stringValueOf.call(value));
+    }
+
     const map = isMap(value);
+
     if (map || isSet(value)) {
       // Use one brand check per collection and private native iterators.
       const getValues = map ? mapValues : setValues;
+
       if (typeof getValues !== 'function')
         throw new TypeError('Native ' + (map ? 'Map' : 'Set') + ' iteration is unavailable in this runtime.');
       const values = getValues.call(value);
-      for (const item of values) if (item !== null && item !== undefined) return false;
+
+      for (const item of values)
+        if (item !== null && item !== undefined) {
+          return false;
+        }
+
       return true;
     }
   }
+
   const length = getArrayLikeLength(value);
+
   if (length !== undefined) {
     for (let index = 0; index < length; index++) {
       const item = value[index];
-      if (item !== null && item !== undefined) return false;
+
+      if (item !== null && item !== undefined) {
+        return false;
+      }
     }
+
     return true;
   }
+
   assertSizedInput(value);
-  if (!isPlainObject(value)) return false;
+
+  if (!isPlainObject(value)) {
+    return false;
+  }
+
   const names = keys(value);
+
   for (let index = 0; index < names.length; index++) {
     const item = value[names[index]];
-    if (item !== null && item !== undefined) return false;
+
+    if (item !== null && item !== undefined) {
+      return false;
+    }
   }
+
   return true;
 }
+
 module.exports = isBlank;

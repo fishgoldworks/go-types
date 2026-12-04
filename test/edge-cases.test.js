@@ -1,4 +1,5 @@
 'use strict';
+
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
@@ -20,16 +21,20 @@ const nativeCases = [
   ['dataview', new DataView(new ArrayBuffer(8)), 'isDataView'],
   ['typed', new Uint8Array(2), 'isTypedArray']
 ];
+
 for (const [label, _, name] of nativeCases) {
   test(name + ' rejects unrelated native identities, ordinary objects and callable values', () => {
     for (const [other, input] of nativeCases) if (other !== label) assert.equal(T[name](input), false, other);
     for (const input of [{}, Object.create(null), [], () => {}, class A {}]) assert.equal(T[name](input), false);
   });
+
   test(name + ' primitive inputs follow its declared primitive/boxed policy', () => {
     const allowed = { isBoolean: 'boolean', isNumber: 'number', isString: 'string' }[name];
+
     for (const input of primitives) assert.equal(T[name](input), typeof input === allowed);
   });
 }
+
 for (const n of [
   -Number.MAX_VALUE,
   -9007199254740992,
@@ -57,6 +62,7 @@ for (const n of [
   ]) {
     test('numeric partition ' + label + ' ' + String(n), () => {
       const v = make();
+
       assert.equal(T.isNumber(v), true);
       assert.equal(T.isFinite(v), Number.isFinite(n));
       assert.equal(T.isInfinite(v), n === Infinity || n === -Infinity);
@@ -67,26 +73,33 @@ for (const n of [
     });
   }
 }
+
 for (const value of [null, undefined, {}, [], () => {}, '1', true, 1n, Symbol()]) {
   test('numeric refinements do not coerce ' + String(value), () => {
     for (const name of ['isFinite', 'isInfinite', 'isNaN', 'isInteger', 'isFloat', 'isSafeInteger'])
       assert.equal(T[name](value), false, name);
   });
 }
+
 test('array capture survives later replacement and preserves revoked-proxy exception', () => {
   const original = Array.isArray;
+
   try {
     Array.isArray = () => false;
     assert.equal(T.isArray([]), true);
   } finally {
     Array.isArray = original;
   }
+
   const { proxy, revoke } = Proxy.revocable([], {});
+
   revoke();
   assert.throws(() => T.isArray(proxy), TypeError);
 });
+
 test('binary view capture survives later replacement', () => {
   const original = ArrayBuffer.isView;
+
   try {
     ArrayBuffer.isView = () => false;
     assert.equal(T.isArrayBufferView(new Uint8Array()), true);
@@ -95,30 +108,37 @@ test('binary view capture survives later replacement', () => {
     ArrayBuffer.isView = original;
   }
 });
+
 test('captured boxed-number operations survive later override of the intrinsic', () => {
   const original = Number.prototype.valueOf;
+
   try {
     Number.prototype.valueOf = () => {
       throw Error('replacement');
     };
+
     assert.equal(T.isNumber(new Number(1)), true);
     assert.equal(T.isInteger(new Number(1)), true);
   } finally {
     Number.prototype.valueOf = original;
   }
 });
+
 test('array wrappers accept live proxies of genuine arrays but not prototype imitations', () => {
   assert.equal(T.isArray(new Proxy([], {})), true);
   assert.equal(T.isArrayOf(new Proxy([1, 2], {}), 'number'), true);
   assert.equal(T.isArray(new Proxy(Object.create(Array.prototype), {})), false);
 });
+
 test('collection length is snapshotted but indexed reads remain live and inherited', () => {
   const value = [1, 2];
   const seen = [];
+
   assert.equal(
     T.isArrayOf(value, function (x) {
       seen.push(x);
       value.push(3);
+
       return true;
     }),
     true
@@ -126,14 +146,17 @@ test('collection length is snapshotted but indexed reads remain live and inherit
   assert.deepEqual(seen, [1, 2]);
   const x = new Array(2),
     p = Object.create(Array.prototype);
+
   p[0] = 1;
   p[1] = 2;
   Object.setPrototypeOf(x, p);
   assert.equal(T.isArrayOf(x, 'number'), true);
 });
+
 test('throwing value accessors propagate their original error', () => {
   const error = Error('getter');
   const a = [];
+
   Object.defineProperty(a, 0, {
     get() {
       throw error;
@@ -175,14 +198,17 @@ test('throwing value accessors propagate their original error', () => {
     (e) => e === error
   );
 });
+
 test('emptiness checks do not read property values or array elements', () => {
   const x = {
     get a() {
       throw Error('must not read');
     }
   };
+
   assert.equal(T.isEmpty(x), false);
   const a = [];
+
   Object.defineProperty(a, 0, {
     get() {
       throw Error('must not read');
@@ -190,6 +216,7 @@ test('emptiness checks do not read property values or array elements', () => {
   });
   assert.equal(T.isEmpty(a), false);
 });
+
 test('native Promise check retains realm/prototype semantics; thenable checks do not subscribe', () => {
   assert.equal(T.isPromise(Promise.resolve(1)), true);
   assert.equal(T.isPromise(F('Promise.resolve(1)')), false);
@@ -203,10 +230,12 @@ test('native Promise check retains realm/prototype semantics; thenable checks do
       calls++;
     }
   };
+
   assert.equal(T.isPromiseLike(x), true);
   assert.equal(T.isPromise(x), false);
   assert.equal(calls, 0);
 });
+
 test('DOM checks return false when the corresponding constructors are absent', () => {
   for (const value of [null, {}, { nodeType: 1 }, () => {}]) {
     assert.equal(T.isNode(value), false);
@@ -214,27 +243,33 @@ test('DOM checks return false when the corresponding constructors are absent', (
     assert.equal(T.isDocumentFragment(value), false);
   }
 });
+
 test('collection constraints validate complete matcher configurations before reading input', () => {
   let reads = 0;
   const input = {
     get length() {
       reads++;
+
       return 0;
     }
   };
+
   assert.throws(() => T.isArrayLikeOf(input, ['number', 42]), TypeError);
   assert.equal(reads, 0);
 });
+
 test('default container checks never consume caller Map/Set iterators', () => {
   const map = new Map([['a', null]]),
     set = new Set([null]);
   const m = map.values(),
     s = set.values();
+
   assert.equal(T.isBlank(map), true);
   assert.equal(T.isBlank(set), true);
   assert.deepEqual(m.next(), { value: null, done: false });
   assert.deepEqual(s.next(), { value: null, done: false });
 });
+
 test('JSON checks accept JSON scalars but reject JS-only syntax and non-string coercion', () => {
   for (const text of ['true', 'false', 'null', '0', '-0', '1e2', '""', '"\\u0041"', '[1,null]', '{"__proto__":{}}'])
     assert.equal(T.isJson(text), true, text);
@@ -253,10 +288,12 @@ test('JSON checks accept JSON scalars but reject JS-only syntax and non-string c
   ])
     assert.equal(T.isJson(text), false, text);
   let calls = 0;
+
   assert.equal(
     T.isJson({
       toString() {
         calls++;
+
         return '{}';
       }
     }),

@@ -3,6 +3,8 @@
 // This differs from the public isFunction(), which intentionally tests typeof.
 function isCallable(value) {
   const type = typeof value;
+
   return type === 'function' || (type === 'undefined' && value !== undefined);
 }
+
 module.exports = isCallable;

@@ -15,6 +15,8 @@ const getNumberValue = require('./util/getNumberValue');
  */
 function isInfinite(value) {
   const number = typeof value === 'number' ? value : getNumberValue(value);
+
   return number === Infinity || number === -Infinity;
 }
+
 module.exports = isInfinite;

@@ -1,4 +1,5 @@
 'use strict';
+
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
@@ -8,8 +9,9 @@ const sourceLoader = require('../scripts/source-test-loader');
 // Use the same public contract in the current host and a separate realm without
 // optional Node acceleration. Expected results are explicit, not backend-derived.
 const portable = vm.createContext({});
+
 vm.runInContext(sourceLoader(), portable);
-const apis = [T, portable.Types];
+const apis = [T, portable.goTypes];
 
 function denyReads(value, keys, onRead) {
   for (const key of keys) {
@@ -26,6 +28,7 @@ function denyReads(value, keys, onRead) {
 test('Date refinements follow timestamp mutations and TimeClip boundaries without reading overrides', () => {
   const value = vm.runInNewContext('new (class extends Date {})(0)');
   let reads = 0;
+
   denyReads(value, ['getTime', 'valueOf', 'toString', Symbol.toPrimitive], () => reads++);
   const states = [
     [0, true],
@@ -36,20 +39,25 @@ test('Date refinements follow timestamp mutations and TimeClip boundaries withou
     [NaN, false],
     [1, true]
   ];
+
   for (const [timestamp, valid] of states) {
     Date.prototype.setTime.call(value, timestamp);
     const before = Date.prototype.getTime.call(value);
+
     for (const api of apis) {
       assert.equal(api.isDate(value), true);
       assert.equal(api.isValidDate(value), valid);
       assert.equal(api.isInvalidDate(value), !valid);
     }
+
     assert.equal(Date.prototype.getTime.call(value), before);
   }
+
   for (const api of apis) {
     assert.equal(api.isValidDate(Object.create(Date.prototype)), false);
     assert.equal(api.isInvalidDate(Object.create(Date.prototype)), false);
   }
+
   assert.equal(reads, 0);
 });
 
@@ -62,16 +70,19 @@ test('RegExp identity neither coerces lastIndex nor follows match capability on 
     }
   };
   const value = vm.runInNewContext('/x/gy');
+
   value.lastIndex = cursor;
   denyReads(value, ['source', 'flags', 'exec', 'test', Symbol.match, Symbol.toStringTag], () => reads++);
   Object.freeze(value);
   const imitation = { [Symbol.match]: true };
+
   for (const api of apis) {
     assert.equal(api.isRegExp(value), true);
     assert.equal(api.isRegExp(imitation), false);
     assert.equal(api.isRegExp(RegExp.prototype), false);
     assert.equal(api.isRegExp(vm.runInContext('RegExp.prototype', portable)), false);
   }
+
   assert.equal(value.lastIndex, cursor);
   assert.equal(reads, 0);
 });
@@ -85,12 +96,14 @@ for (const name of ['Map', 'Set', 'WeakMap', 'WeakSet']) {
     const has = Constructor.prototype.has;
     const get = paired ? Constructor.prototype.get : undefined;
     let reads = 0;
+
     denyReads(value, ['has', 'get', 'size', 'entries', 'values', Symbol.iterator], () => reads++);
     Object.freeze(value);
     for (const api of apis) {
       assert.equal(api['is' + name](value), true);
       assert.equal(api['is' + name](Object.create(Constructor.prototype)), false);
     }
+
     assert.equal(has.call(value, key), true);
     if (paired) assert.equal(get.call(value, key), 42);
     assert.equal(reads, 0);
@@ -118,6 +131,7 @@ test('native receiver predicates reject trapping and revoked proxies without tou
     traps++;
     throw Error('Must not consult the proxy');
   };
+
   for (const [name, value] of cases) {
     const { proxy, revoke } = Proxy.revocable(value, {
       get: fail,
@@ -125,13 +139,16 @@ test('native receiver predicates reject trapping and revoked proxies without tou
       getPrototypeOf: fail,
       getOwnPropertyDescriptor: fail
     });
+
     for (const api of apis) {
       assert.equal(api[name](value), true, name + ' genuine control');
       assert.equal(api[name](proxy), false, name + ' live proxy');
     }
+
     revoke();
     for (const api of apis) assert.equal(api[name](proxy), false, name + ' revoked proxy');
   }
+
   assert.equal(traps, 0);
 });
 
@@ -145,6 +162,7 @@ function checkViews(buffer, typed, data, shared) {
       assert.equal(api.isArrayBufferView(view), true);
       assert.equal(api.isDataView(view), false);
     }
+
     for (const view of data) {
       assert.equal(api.isDataView(view), true);
       assert.equal(api.isArrayBufferView(view), true);
@@ -159,15 +177,18 @@ for (const foreign of [false, true]) {
     const buffer = new realm.ArrayBuffer(8, { maxByteLength: 16 });
     const typed = [new realm.Uint8Array(buffer, 4, 4), new realm.Uint8Array(buffer, 4)];
     const data = [new realm.DataView(buffer, 4, 4), new realm.DataView(buffer, 4)];
+
     for (const length of [8, 2, 16, 0, 8]) {
       buffer.resize(length);
       checkViews(buffer, typed, data, false);
       assert.equal(buffer.byteLength, length, 'checks must not resize the buffer');
     }
+
     typed[0][0] = 73;
     checkViews(buffer, typed, data, false);
     assert.equal(typed[0][0], 73, 'checks must not write buffer contents');
     const transferred = structuredClone(buffer, { transfer: [buffer] });
+
     assert.equal(buffer.byteLength, 0);
     checkViews(buffer, typed, data, false);
     assert.equal(new Uint8Array(transferred)[4], 73);
@@ -179,6 +200,7 @@ test('growable shared buffers and fixed/tracking views retain identity without m
   const buffer = new SharedArrayBuffer(8, { maxByteLength: 16 });
   const typed = [new Uint8Array(buffer, 4, 4), new Uint8Array(buffer, 4)];
   const data = [new DataView(buffer, 4, 4), new DataView(buffer, 4)];
+
   typed[0][0] = 57;
   for (const length of [8, 12, 16]) {
     buffer.grow(length);
@@ -196,6 +218,7 @@ test('swapped view prototypes and misleading tags cannot exchange typed-array an
   const buffer = new ArrayBuffer(8);
   const typed = new Uint8Array(buffer);
   const data = new DataView(buffer);
+
   Object.setPrototypeOf(typed, DataView.prototype);
   Object.setPrototypeOf(data, Uint8Array.prototype);
   Object.defineProperty(typed, Symbol.toStringTag, { value: 'DataView' });
@@ -208,6 +231,7 @@ test('swapped view prototypes and misleading tags cannot exchange typed-array an
 test('genuine error recognition does not inspect application error payloads', () => {
   const value = new AggregateError([], 'aggregate', { cause: null });
   let reads = 0;
+
   // Replacing V8's lazy stack accessor can itself materialise the stack and
   // consult name/message. Remove it before installing the trapped properties.
   delete value.stack;
@@ -217,5 +241,6 @@ test('genuine error recognition does not inspect application error payloads', ()
     assert.equal(api.isError(value), true);
     assert.equal(api.isError(Object.create(Error.prototype)), false);
   }
+
   assert.equal(reads, 0);
 });

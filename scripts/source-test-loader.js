@@ -1,21 +1,26 @@
 'use strict';
+
 // Test-only CommonJS loader for browser source tests. This is not a production bundler.
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
+
 function sourceTestLoader() {
   const files = [];
   const index = require('./exports.json')
     .map((name) => 'exports.' + name + " = require('./" + require('./source-path')(name) + "');")
     .join('\n');
+
   function collect(directory) {
     for (const entry of fs.readdirSync(path.join(root, directory), { withFileTypes: true })) {
       const name = directory + '/' + entry.name;
+
       if (entry.isDirectory() && ['temp', '.tmp'].includes(entry.name)) continue;
       if (entry.isDirectory()) collect(name);
       else if (name.endsWith('.js')) files.push(name);
     }
   }
+
   collect('src');
   const modules =
     '"/index.js": function(module,exports,require) {\n' +
@@ -27,6 +32,7 @@ function sourceTestLoader() {
           `${JSON.stringify('/' + name)}: function(module,exports,require) {\n${fs.readFileSync(path.join(root, name), 'utf8')}\n}`
       )
       .join(',\n');
+
   return `(function(){
         const modules = {${modules}};
         const cache = Object.create(null);
@@ -47,8 +53,9 @@ function sourceTestLoader() {
             });
             return module.exports;
         }
-        globalThis.Types = load('/index.js');
+        globalThis.goTypes = load('/index.js');
     })();`;
 }
+
 module.exports = sourceTestLoader;
 if (require.main === module) process.stdout.write(sourceTestLoader());

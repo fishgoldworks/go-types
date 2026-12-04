@@ -9,13 +9,13 @@ const checkNativeBrand =
     : (value) => hasNativeBrand(value, getter);
 
 /**
- * Checks whether a value is a `ArrayBuffer`.
+ * Checks whether a value is an `ArrayBuffer`.
  *
  * Checks identity rather than memory usability; supports foreign instances and rejects proxies.
  * Returns `false` when the local native detection capability is unavailable.
  *
  * @param {*} value The value to check.
- * @returns {boolean} `true` if the value is a `ArrayBuffer`; otherwise `false`.
+ * @returns {boolean} `true` if the value is an `ArrayBuffer`; otherwise `false`.
  * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#isarraybuffervalue
  * @example isArrayBuffer(new ArrayBuffer(8));   // => true
  * @example isArrayBuffer(new Uint8Array(8));    // => false
@@ -23,4 +23,5 @@ const checkNativeBrand =
 function isArrayBuffer(value) {
   return checkNativeBrand(value);
 }
+
 module.exports = isArrayBuffer;

@@ -1,4 +1,5 @@
 'use strict';
+
 const isArray = require('./isArray');
 
 /**
@@ -10,8 +11,8 @@ const isArray = require('./isArray');
  * element and readonly tuple types; broad `object` and `unknown` inputs remain conservative. A
  * preserved array is not a copy.
  *
- * @param {*} [value] The value to normalise. Omit to create an empty array; explicit undefined or
- * null remains one item.
+ * @param {*} [value] The value to normalise. Omit to create an empty array; explicit `undefined`
+ * or `null` remains one item.
  * @returns {Array} A new empty array when no value is supplied; otherwise the original array or a
  * new array containing the supplied value.
  * @throws {*} Native `Array.isArray` errors propagate, including `TypeError` for revoked proxies.
@@ -26,7 +27,10 @@ const isArray = require('./isArray');
  * @example (()=>{const value=new Set([1,2]);return ensureArray(value)[0]===value;})();  // => true
  */
 function ensureArray(value) {
-  if (arguments.length === 0) return [];
+  if (arguments.length === 0) {
+    return [];
+  }
+
   return isArray(value) ? value : [value];
 }
 

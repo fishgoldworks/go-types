@@ -12,6 +12,7 @@ for (const name of ['toArray', 'toMap', 'toSet']) {
     const iterator = {
       get next() {
         events.push('get next');
+
         return function () {
           assert.equal(this, iterator);
           events.push('step');
@@ -20,7 +21,11 @@ for (const name of ['toArray', 'toMap', 'toSet']) {
               throw Error('next was read again');
             }
           });
-          if (steps++ === 0) return { value: name === 'toMap' ? ['key', item] : item, done: false };
+
+          if (steps++ === 0) {
+            return { value: name === 'toMap' ? ['key', item] : item, done: false };
+          }
+
           return {
             done: true,
             get value() {
@@ -36,14 +41,17 @@ for (const name of ['toArray', 'toMap', 'toSet']) {
     const input = {
       get [Symbol.iterator]() {
         events.push('get iterator');
+
         return function () {
           assert.equal(this, input);
           events.push('acquire');
+
           return iterator;
         };
       }
     };
     const result = Types[name](input);
+
     assert.equal(name === 'toMap' ? result.get('key') : Array.from(result)[0], item);
     assert.deepEqual(events, ['get iterator', 'acquire', 'get next', 'step', 'step']);
   });
@@ -58,9 +66,11 @@ for (const name of ['toArray', 'toMap', 'toSet']) {
         },
         next() {
           if (stage === 'next') throw failure;
+
           return {
             get done() {
               if (stage === 'done') throw failure;
+
               return false;
             },
             get value() {
@@ -70,9 +80,11 @@ for (const name of ['toArray', 'toMap', 'toSet']) {
         },
         get return() {
           returnReads++;
+
           return () => ({});
         }
       };
+
       assert.throws(
         () => Types[name](input),
         (error) => error === failure
@@ -85,6 +97,7 @@ for (const name of ['toArray', 'toMap', 'toSet']) {
     const original = name === 'toArray' ? [1] : name === 'toMap' ? new Map([['old', 1]]) : new Set([1]);
     const item = {};
     let calls = 0;
+
     Object.defineProperty(original, Symbol.iterator, {
       value: function* () {
         calls++;
@@ -99,8 +112,10 @@ for (const name of ['toArray', 'toMap', 'toSet']) {
     const result = Types[name].call(function WrongConstructor() {
       throw Error('receiver used');
     }, original);
+
     assert.notEqual(result, original);
     const prototype = name === 'toArray' ? Array.prototype : name === 'toMap' ? Map.prototype : Set.prototype;
+
     assert.equal(Object.getPrototypeOf(result), prototype);
     assert.equal(name === 'toMap' ? result.get('new') : Array.from(result)[0], item);
     assert.equal(calls, 1);
@@ -110,10 +125,12 @@ for (const name of ['toArray', 'toMap', 'toSet']) {
 test('toArray snapshots validated length while later indices and inherited values stay live', () => {
   const events = [];
   const input = Object.assign(Object.create({ 1: 'inherited' }), { 1: 'deleted' });
+
   Object.defineProperties(input, {
     length: {
       get() {
         events.push('length');
+
         return 2;
       }
     },
@@ -121,11 +138,13 @@ test('toArray snapshots validated length while later indices and inherited value
       get() {
         events.push('0');
         delete input[1];
+
         return 'first';
       }
     }
   });
   const output = Types.toArray(input);
+
   assert.deepEqual(output, ['first', 'inherited']);
   assert.deepEqual(events, ['length', '0']);
 });
@@ -135,11 +154,13 @@ test('toMap reads entry slots in order without enumerating or iterating the entr
   const key = {};
   const value = {};
   const entry = ['key', undefined];
+
   Object.defineProperties(entry, {
     0: {
       get() {
         events.push('0');
         Object.defineProperty(entry, '1', { value, configurable: true });
+
         return key;
       }
     },
@@ -156,6 +177,7 @@ test('toMap reads entry slots in order without enumerating or iterating the entr
     }
   });
   const result = Types.toMap([entry]);
+
   assert.equal(result.get(key), value);
   assert.deepEqual(events, ['0']);
 });
@@ -177,16 +199,22 @@ test('toMap preserves the entry error even when closing throws or returns a non-
       },
       next() {
         events.push('step');
+
         return { done: false, value: entry };
       },
       get return() {
         events.push('get return');
         if (result === 'getter-error') throw closeError;
+
         return function () {
           assert.equal(this, input);
           events.push('close');
           if (result === 'call-error') throw closeError;
-          if (result === 'primitive') return 1;
+
+          if (result === 'primitive') {
+            return 1;
+          }
+
           return {
             get then() {
               throw Error('cleanup awaited');
@@ -195,12 +223,14 @@ test('toMap preserves the entry error even when closing throws or returns a non-
         };
       }
     };
+
     assert.throws(
       () => Types.toMap(input),
       (error) => error === entryError
     );
     const expected =
       result === 'getter-error' ? ['step', 'entry', 'get return'] : ['step', 'entry', 'get return', 'close'];
+
     assert.deepEqual(events, expected);
   }
 });
@@ -212,14 +242,18 @@ test('collection conversions retain thenables and cyclic references without awai
     }
   };
   const array = [thenable];
+
   array.push(array);
   const map = new Map([['item', thenable]]);
+
   map.set('self', map);
   const set = new Set([thenable]);
+
   set.add(set);
   const newArray = Types.toArray(array);
   const newMap = Types.toMap(map);
   const newSet = Types.toSet(set);
+
   assert.notEqual(newArray, array);
   assert.equal(newArray[0], thenable);
   assert.equal(newArray[1], array);
