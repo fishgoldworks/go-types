@@ -2,7 +2,7 @@
   "name": "go-types",
   "version": "2.0.0",
   "private": true,
-  "description": "Check JavaScript value types, test item types in arrays, sets and maps, and convert values.",
+  "description": "JavaScript utilities for runtime type checks and value conversion.",
   "license": "MIT",
   "author": {
     "name": "fishgoldworks",
