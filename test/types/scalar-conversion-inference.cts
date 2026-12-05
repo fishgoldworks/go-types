@@ -28,6 +28,8 @@ expectType<Partial<Record<'a' | 'b', 1 | 2>>>(T.toPlainObject(pairs));
 expectType<Partial<Record<'a', number>>>(toPlainObject([['a', 1]]));
 expectType<Record<string | symbol, unknown>>(toPlainObject(new Map<string, number>()));
 expectType<Partial<Record<typeof symbol, number>>>(toPlainObject(new Map([[symbol, 1]])));
+expectType<Partial<Record<'a', number>>>(toPlainObject<'a', number>([['a', 1]]));
+expectType<Partial<Record<typeof symbol, number>>>(T.toPlainObject<typeof symbol, number>(new Map([[symbol, 1]])));
 interface Input {
   a: number;
   b?: string;
@@ -75,6 +77,25 @@ const callableEntries = Object.assign(broadFunction, {
 
 // @ts-expect-error an entry iterator does not make a function a valid source.
 toPlainObject(callableEntries);
+// @ts-expect-error explicit key and value types do not make a function a valid source.
+T.toPlainObject<'a', 1>(callableEntries);
+const arrowEntries = Object.assign(() => 0, {
+  *[Symbol.iterator]() {
+    yield ['a', 1] as const;
+  }
+});
+
+// @ts-expect-error explicit key and value types still reject a callable signature.
+toPlainObject<'a', 1>(arrowEntries);
+
+const customEntries = {
+  apply: true,
+  *[Symbol.iterator]() {
+    yield ['a', 1] as const;
+  }
+};
+
+expectType<Partial<Record<'a', 1>>>(toPlainObject<'a', 1>(customEntries));
 // @ts-expect-error numeric entry keys are unsupported.
 toPlainObject(new Map([[1, 'a']]));
 // @ts-expect-error malformed pairs are unsupported.

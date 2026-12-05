@@ -1,6 +1,6 @@
 # Go Types
 
-**Check JavaScript value types, validate collection contents and convert values.**
+**Check JavaScript value types, test item types in arrays, sets and maps, and convert values.**
 
 [![Source line coverage](https://img.shields.io/badge/coverage-100%25-brightgreen.svg)](#development)
 [![Documentation](https://img.shields.io/badge/docs-100%25-brightgreen.svg)](docs/API.md)
@@ -8,7 +8,7 @@
 - **Version:** [2.0.0](CHANGELOG.md)
 - **Licence:** [MIT](LICENSE.md)
 
-Check JavaScript values, validate collection contents, and convert values with explicit rules, including JSON serialisation, general JSON parsing and shallow plain-object copies. Import individual functions as needed. Type checks do not convert their inputs.
+Check value types at runtime, including primitives, plain objects and built-in collections. Test array and set items by type name or predicate, and check map keys and values separately. Convert numeric strings to numbers, parse JSON and build plain objects from entries.
 
 No runtime dependencies. TypeScript declarations included.
 
@@ -44,16 +44,18 @@ yarn add go-types
 
 ### Runtime support
 
-| Environment       | Requirement                                                                                                                                                                                                              |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| CommonJS          | Node.js 8.0.0 or later, including public per-function entry points.                                                                                                                                                      |
-| ES modules        | Native default, named and per-function imports work on Node.js 14.0.0 or later, and Node.js 12.17.0 or later within the 12.x release line, without command-line flags. Compatible bundlers can also use the ESM entries. |
-| Browser           | Modern browsers with ES2020 capabilities and the required standard built-ins; see the [runtime guide](docs/runtime.md). Legacy ES3/ES5 browsers are not supported.                                                       |
-| BigInt conversion | Native BigInt support, available in Node.js 10.4 or later. Other functions remain usable when BigInt is unavailable.                                                                                                     |
+<!-- prettier-ignore -->
+| Environment | Requirement |
+| --- | --- |
+| CommonJS | Node.js 8.0.0 or later, including public per-function entry points. |
+| ES modules | Native default, named and per-function imports work without flags on Node.js 14.0.0 or later, or Node.js 12.x from 12.17.0. Compatible bundlers can also use the ES module entries. |
+| Browser | Requires ES2020 capabilities and the standard built-ins listed in the [runtime guide](docs/runtime.md). |
 
-On Node 8, [`toBigInt`](docs/API.md#tobigintvalue) throws `TypeError`. Examples using bigint literals, BigInt typed arrays or async generators require those native features.
+- **Optional features.** [`toBigInt`](docs/API.md#tobigintvalue) requires native BigInt support, available in Node.js 10.4.0 or later. It throws `TypeError` without BigInt, including on Node.js 8. Other functions still work. Browser DOM checks return `false` when their corresponding constructors are absent.
+- **Examples.** Examples using bigint literals, BigInt typed arrays or async generators require those native features.
+- **Polyfills.** The package installs no global polyfills.
 
-The package installs no global polyfills. Browser DOM checks return `false` when their corresponding constructors are absent. See [Development](#development) for the separate contributor runtime requirement.
+See [Development](#development) for contributor requirements.
 
 ## Usage
 
@@ -113,12 +115,10 @@ Conversion-directory imports such as `go-types/conversion/toNumber` and `go-type
 
 ### Browser
 
-Load Go Types from jsDelivr or host a bundle yourself:
-
 - [Minified bundle](https://cdn.jsdelivr.net/npm/go-types@2.0.0/dist/go-types.min.js)
 - [Readable bundle](https://cdn.jsdelivr.net/npm/go-types@2.0.0/dist/go-types.js)
 
-The bundle exposes `goTypes`:
+Both bundles expose [`goTypes`](docs/API.md#api-summary) when loaded with a script tag.
 
 <!-- prettier-ignore -->
 ```html
@@ -132,7 +132,22 @@ The bundle exposes `goTypes`:
 </script>
 ```
 
-Both script bundles also support CommonJS, AMD and loaders that read `exports.goTypes`. Use `dist/go-types.mjs` for direct browser ES module imports.
+Both bundles support CommonJS and AMD loaders and include source maps and licence notices.
+
+An exports-only UMD host receives the namespace as `exports.goTypes`.
+
+**Native browser modules**
+
+Serve the standalone `dist/go-types.mjs` file with `dist/` beside your HTML page.
+
+<!-- prettier-ignore -->
+```html
+<script type="module">
+  import { isArray } from './dist/go-types.mjs';
+
+  console.log(isArray([]));        // => true
+</script>
+```
 
 ## Common tasks
 
@@ -141,13 +156,15 @@ Both script bundles also support CommonJS, AMD and loaders that read `exports.go
 | --- | --- |
 | [Check text and tags](#check-required-text-and-tags) | [`isString`](docs/API.md#isstringvalue), [`isArrayOf`](docs/API.md#isarrayofvalue-matcher), [`isEmpty`](docs/API.md#isemptyvalue), [`isBlank`](docs/API.md#isblankvalue) |
 | [Normalise an item or array](#normalise-a-single-item-or-an-array) | [`ensureArray`](docs/API.md#ensurearrayvalue) |
-| [Normalise items into a Set](#normalise-a-single-item-an-array-or-a-set) | [`ensureSet`](docs/API.md#ensuresetvalue), [`toArray`](docs/API.md#toarrayvalue) |
+| [Normalise items into a Set](#normalise-a-single-item-an-array-or-a-set) | [`ensureSet`](docs/API.md#ensuresetvalue) |
 | [Create plain objects](#create-plain-objects) | [`toPlainObject`](docs/API.md#toplainobjectvalue) |
 | [Parse JSON](#parse-json) | [`parseJson`](docs/API.md#parsejsonvalue-reviver) |
 | [Serialise JSON](#serialise-json) | [`toJson`](docs/API.md#tojsonvalue-replacer-space) |
-| [Box values, create patterns and promises](#box-values-create-patterns-and-adopt-promises) | [`box`](docs/API.md#boxvalue), [`unbox`](docs/API.md#unboxvalue), [`toRegExp`](docs/API.md#toregexpvalue-flags), [`toPromise`](docs/API.md#topromisevalue), [`isPromise`](docs/API.md#ispromisevalue) |
-| [Combine predicates](#combining-predicates-with-go-fns) | [`not`](https://github.com/fishgoldworks/go-fns/blob/master/docs/API.md#notfn), [`or`](https://github.com/fishgoldworks/go-fns/blob/master/docs/API.md#orfns), [`and`](https://github.com/fishgoldworks/go-fns/blob/master/docs/API.md#andfns), [`isArray`](docs/API.md#isarrayvalue), [`isNumber`](docs/API.md#isnumbervalue), [`isString`](docs/API.md#isstringvalue) |
-| [Convert conditionally](#convert-conditionally) | [`applyIf`](https://github.com/fishgoldworks/go-fns/blob/master/docs/API.md#applyifvalue-condition-transform), [`isBlank`](docs/API.md#isblankvalue), [`toNumber`](docs/API.md#tonumbervalue), [`parseJson`](docs/API.md#parsejsonvalue-reviver) |
+| [Box and unbox values](#box-and-unbox-values) | [`box`](docs/API.md#boxvalue), [`unbox`](docs/API.md#unboxvalue) |
+| [Create a regular expression](#create-a-regular-expression) | [`toRegExp`](docs/API.md#toregexpvalue-flags) |
+| [Normalise values and promises](#normalise-values-and-promises) | [`toPromise`](docs/API.md#topromisevalue) |
+| [Keep positive numbers from mixed input](#keep-positive-numbers-from-mixed-input) | [`isNumber`](docs/API.md#isnumbervalue), [`and`](https://github.com/fishgoldworks/go-fns/blob/master/docs/API.md#andfns) |
+| [Convert a non-blank number field](#convert-a-non-blank-number-field) | [`isBlank`](docs/API.md#isblankvalue), [`toNumber`](docs/API.md#tonumbervalue) |
 
 ### Check required text and tags
 
@@ -190,21 +207,23 @@ const items = [1, 2];
 ensureArray(items) === items;              // => true
 ```
 
-With no arguments, `ensureArray()` creates an empty array. Arrays are returned unchanged; other supplied values, including `null` and `undefined`, become one item. Use [`toArray`](docs/API.md#toarrayvalue) to extract iterable, object or array-like contents into a new array.
+With no arguments, [`ensureArray()`](docs/API.md#ensurearrayvalue) creates an empty array. Arrays are returned unchanged; other supplied values, including `null` and `undefined`, become one item. Use [`toArray`](docs/API.md#toarrayvalue) to extract iterable, object or array-like contents into a new array.
 
 ### Normalise a single item, an array or a Set
 
+Accept a single permission, a list of permissions or an existing Set. The result
+supports the same membership checks for each input form.
+
 <!-- prettier-ignore -->
 ```javascript
-import { ensureSet, toArray } from 'go-types';
+import { ensureSet } from 'go-types';
 
-ensureSet('read').has('read');                   // => true
-toArray(ensureSet(['read', 'write', 'read']));   // => ['read', 'write']
-ensureSet().size;                                // => 0
-ensureSet(undefined).has(undefined);             // => true
+ensureSet('read').has('read');           // => true
 
-const permissions = new Set(['read', 'write']);
-ensureSet(permissions) === permissions;          // => true
+const permissions = ensureSet(['read', 'write', 'read']);
+permissions.size;                        // => 2
+permissions.has('write');                // => true
+ensureSet(permissions) === permissions;  // => true
 ```
 
 Existing Sets are returned unchanged. Arrays supply members; other supplied values, including strings, Maps, `null` and `undefined`, become one member. Use [`toSet`](docs/API.md#tosetvalue) to extract other supported collection contents into a new Set. See [`ensureSet`](docs/API.md#ensuresetvalue) for native API requirements and iteration rules.
@@ -249,66 +268,86 @@ toJson({ a: 1, b: 2 }, ['a']);   // => '{"a":1}'
 
 Native `JSON.stringify` rules apply: the result can be `undefined`, and cycles or unhandled bigints throw. See [JSON serialisation](docs/conversions.md#json-serialisation) for options, hooks and limitations.
 
-### Box values, create patterns and adopt promises
+### Box and unbox values
 
 <!-- prettier-ignore -->
 ```javascript
-import { box, unbox, toRegExp, toPromise, isPromise } from 'go-types';
+import { box, unbox } from 'go-types';
 
-box(3).valueOf();                  // => 3
-unbox(new Boolean(false));         // => false
-box(null);                         // => null
-toRegExp('a.b', 'i').test('AxB');  // => true
-isPromise(toPromise(3));           // => true
+box(3).valueOf();              // => 3
+unbox(new Boolean(false));     // => false
+box(null);                     // => null
 ```
 
-[`box`](docs/API.md#boxvalue) preserves existing objects and nullish input. [`unbox`](docs/API.md#unboxvalue) extracts primitive values from wrapper objects without invoking custom conversion methods. [`toRegExp`](docs/API.md#toregexpvalue-flags) uses native pattern syntax; it does not escape text. [`toPromise(value)`](docs/API.md#topromisevalue) adopts values and thenables with native `Promise.resolve` semantics. See the [conversion guide](docs/conversions.md#boxing-and-unboxing) for identity, missing-API and TypeScript details.
+Use [`box`](docs/API.md#boxvalue) to wrap a primitive for code that expects an object. Existing objects and nullish input are returned unchanged. [`unbox`](docs/API.md#unboxvalue) extracts a primitive from its wrapper without invoking custom conversion methods. See [boxing and unboxing](docs/conversions.md#boxing-and-unboxing) for identity and TypeScript details.
 
-### Combining predicates with go-fns
+### Create a regular expression
 
-Use [go-fns](https://github.com/fishgoldworks/go-fns) to negate or combine go-types checks. Install it separately when you need function composition:
+<!-- prettier-ignore -->
+```javascript
+import { toRegExp } from 'go-types';
+
+const pattern = toRegExp('a.b', 'i');
+
+pattern.test('AxB');           // => true
+pattern.test('Ax');            // => false
+```
+
+Use [`toRegExp`](docs/API.md#toregexpvalue-flags) when the pattern and flags come from strings. The pattern uses native regular expression syntax. Escape special characters yourself if you intend to match literal text.
+
+### Normalise values and promises
+
+Use the same formatter whether a count is already available or arrives in a promise.
+The example awaits both labels in an async context.
+
+<!-- prettier-ignore -->
+```javascript
+import { toPromise } from 'go-types';
+
+const formatCount = value => toPromise(value).then(count => `${count} items`);
+
+await formatCount(3);                    // => '3 items'
+await formatCount(Promise.resolve(4));   // => '4 items'
+```
+
+Use [`toPromise`](docs/API.md#topromisevalue) when a caller may supply a plain value, a promise or a thenable and the next step expects a promise. It follows native `Promise.resolve` semantics. See [promise conversion](docs/conversions.md#promises) for identity and error handling.
+
+### Keep positive numbers from mixed input
+
+Install [go-fns](https://github.com/fishgoldworks/go-fns) alongside go-types to combine predicates.
 
 ```sh
 npm install go-types go-fns
 ```
 
-go-types stays focused on type checking and conversion; it does not depend on go-fns or re-export its helpers.
+Check the value's type first, then compare the number with zero.
 
 <!-- prettier-ignore -->
 ```javascript
-import { isArray, isNumber, isString } from 'go-types';
-import { not, or, and } from 'go-fns';
+import { isNumber } from 'go-types';
+import { and } from 'go-fns';
 
-const isNotArray = not(isArray);
-const isNumberOrString = or(isNumber, isString);
 const isPositiveNumber = and(isNumber, value => value > 0);
-
-isNotArray([]);                // => false
-isNumberOrString('hello');     // => true
-isPositiveNumber(3);           // => true
-isPositiveNumber(-1);          // => false
-isPositiveNumber('3');         // => false
-
-const values = [1, 'hello', [], null];
-values.filter(isNotArray);     // => [1, 'hello', null]
+const values = [3, '2', -1, null];
+values.filter(isPositiveNumber);   // => [3]
 ```
 
-These helpers return synchronous boolean predicates: `not` negates a result, `or` stops at the first truthy result, and `and` stops at the first falsy result. Use synchronous callbacks; returned promises are treated as truthy values and are not awaited. See the [go-fns API reference](https://github.com/fishgoldworks/go-fns/blob/master/docs/API.md) for the full contracts.
+`and` runs the checks in order and stops at the first falsy result. See the [Go Functions API reference](https://github.com/fishgoldworks/go-fns/blob/master/docs/API.md#andfns) for its synchronous predicate contract.
 
-### Convert conditionally
+### Convert a non-blank number field
 
-Use `applyIf` from go-fns 2.0.0 or later to apply a conversion conditionally. The go-fns declarations require TypeScript 5.4 or later.
+Keep a blank field as entered and convert non-blank text to a number. Invalid
+numeric text produces `NaN`.
 
 <!-- prettier-ignore -->
 ```javascript
-import { applyIf } from 'go-fns';
-import { isBlank, toNumber, parseJson } from 'go-types';
+import { isBlank, toNumber } from 'go-types';
 
-applyIf('42', text => !isBlank(text), toNumber);   // => 42
-applyIf('invalid', false, parseJson);              // => 'invalid' (parsing skipped; otherwise throws SyntaxError)
+const readLimit = text => isBlank(text) ? text : toNumber(text);
+
+readLimit('42');               // => 42
+readLimit('');                 // => ''
 ```
-
-A truthy predicate result applies the conversion; a falsy result returns the original input unchanged. Direct conditions must be booleans. Predicates are evaluated synchronously; returned promises are truthy and are not awaited. See the [go-fns API reference](https://github.com/fishgoldworks/go-fns/blob/master/docs/API.md#applyifvalue-condition-transform).
 
 ## API summary
 
@@ -449,7 +488,7 @@ Type checks do not convert their inputs. Scalar conversions follow native coerci
 
 [`isEmpty`](docs/API.md#isemptyvalue) and [`isBlank`](docs/API.md#isblankvalue) inspect [supported collections](docs/API.md#empty-and-blank-values) and reject unsized iterators and iterables without consuming them. Handle iteration explicitly when consumption is intended.
 
-Collection checks accept a required native `typeof` name or predicate evaluated using JavaScript truthiness. For example, `isArrayOf(items, 'number')` accepts primitive numbers; `isArrayOf(items, isNumber)` also accepts Number wrappers. Use `value => value instanceof Account` for class instances. Empty collections pass valid checks. See [type specifications](docs/API.md#type-specifications) for callback and traversal rules.
+Collection checks accept a required native `typeof` name or predicate evaluated using JavaScript truthiness. For example, [`isArrayOf`](docs/API.md#isarrayofvalue-matcher) accepts primitive numbers with the matcher `'number'` and also accepts Number wrappers with [`isNumber`](docs/API.md#isnumbervalue). Use `value => value instanceof Account` for class instances. Empty collections pass valid checks. See [type specifications](docs/API.md#type-specifications) for callback and traversal rules.
 
 ### Errors and invalid inputs
 
@@ -459,7 +498,13 @@ Ordinary failed checks return `false`. Invalid matcher configurations and unsupp
 
 TypeScript declarations are included; no separate `@types` package is required.
 
-Declarations cover root, per-function and bundle imports. Use native `typeof` for primitive narrowing; [`isNotNullish`](docs/API.md#isnotnullishvalue) also narrows filtered values. Native identity and collection-content checks return `boolean`. [`toDate()`](docs/API.md#todatevalue) returns `Date` without promising extra input properties.
+Declarations cover root, per-function and bundle imports. Use native `typeof` for primitive narrowing. [`isNotNullish`](docs/API.md#isnotnullishvalue) also narrows filtered values. Native identity and collection-content checks return `boolean`. [`toDate()`](docs/API.md#todatevalue) returns `Date` without promising extra input properties.
+
+Consumer declarations require TypeScript 4.5 or later with legacy CommonJS resolution. Node16 and NodeNext resolution require TypeScript 4.9 or later for native ES module bundle import validation. Bundler resolution requires TypeScript 5.0 or later.
+
+The readable and minified CommonJS bundles provide a default import from native ES modules. `go-types/dist/go-types.mjs` provides both default and named imports. Default imports compiled to CommonJS require `esModuleInterop`. Node16 and NodeNext consumers use conditional exports.
+
+Strict CommonJS consumers can target ES2017 with ES2017 libraries and `skipLibCheck: false`. Optional native features still depend on the host runtime.
 
 <!-- prettier-ignore -->
 ```typescript
@@ -470,32 +515,19 @@ if (typeof value === 'string') {
 }
 ```
 
-Consumer declarations support TypeScript 4.5 or later; legacy CommonJS resolution is verified with 4.5.2. Additional module-resolution requirements are:
-
-- **Node16/NodeNext:** TypeScript 4.9 or later, preserving native ESM bundle import validation (verified with 4.9.5).
-- **Bundler:** TypeScript 5.0 or later (verified with 5.0.2).
-
-The readable and minified CommonJS bundles provide a default import from native ESM; `go-types/dist/go-types.mjs` provides both default and named imports. Default imports compiled to CommonJS require `esModuleInterop`; Node16 and NodeNext consumers use conditional exports.
-
-Strict CommonJS consumers can target ES2017 with ES2017 libraries and `skipLibCheck: false`. Compiler libraries do not add optional native features to older runtimes. See the [declaration details](docs/API.md#typescript) for the full contracts.
+See the [declaration details](docs/API.md#typescript) for the full contracts and the [tested compiler versions](https://github.com/fishgoldworks/go-types/blob/master/CONTRIBUTING.md#consumer-typescript-compatibility).
 
 ## Performance
 
-Collection checks validate their matchers once per call and reuse them for the entries. Type-name strings use shared checks; predicates run only for reached values, with no result caching.
+Collection checks validate their matchers once per call and reuse them for the entries. Type-name strings use shared checks. Predicates run only for the entries the check reaches, with no result caching.
 
-Use [function subpaths](#function-subpaths) to load the requested helper and its dependencies. Bundlers can omit unused named ESM exports; the default namespace exposes the full API.
+Use [function subpaths](#function-subpaths) to load the requested helper and its dependencies. Bundlers can omit unused named ES module exports. The default namespace exposes the full API.
 
-From a source checkout, run:
-
-```sh
-npm run benchmark
-```
-
-Measurements depend on the workload and runtime; they are not universal speed guarantees. The [performance guide](https://github.com/fishgoldworks/go-types/blob/master/docs/performance.md) explains the hot paths, trade-offs and comparison methodology.
+Run `npm run benchmark` from the source checkout to measure current workloads. The [benchmark guide](https://github.com/fishgoldworks/go-types/blob/master/docs/performance.md) explains the measured operations, comparison methodology and limits.
 
 ## Migration
 
-These are the main changes when upgrading from 1.3.1.
+These steps apply when upgrading from 1.3.1 to 2.0.0 or later.
 
 - Use Node.js 8.0.0 or later for CommonJS. See the [runtime guide](docs/runtime.md#supported-environments-and-verification) for other formats.
 - Replace private deep imports with [public entry points](docs/migration.md#runtime-and-imports).
@@ -514,7 +546,7 @@ See the [1.3.1 migration guide](docs/migration.md) for upgrade examples and deta
 
 ## Development
 
-Use npm for development. Contributor tools require Node.js 22.16.0 or later, excluding Node.js 23; Node 24 is recommended. This requirement is separate from [consumer runtime support](#runtime-support). Contributor checks use TypeScript 5.8.3.
+Use npm for development. Contributor tools require Node.js 22.16.0 or later within 22.x, or Node.js 24 or later. Node.js 24 is recommended. Contributor checks use TypeScript 5.8.3. See [Runtime support](#runtime-support) for consumer requirements.
 
 ```sh
 npm ci
@@ -525,26 +557,28 @@ npm test
 
 Edit `scripts/README.template.md` for this overview, `scripts/API.template.md` for shared contracts, `scripts/readme.js` for the reference layout and `scripts/api.json` for function descriptions, notes and source examples. `npm run docs` regenerates `README.md`, `docs/API.md`, source comments and declaration tooltips. Run it before `npm run build`, which assembles the consumer package under `package/`, including browser bundles in `package/dist/`. Use `npm run test:docs` to check documentation freshness.
 
-Run the standard verification gate:
+Run the standard verification gate.
 
 ```sh
 npm run verify
 ```
 
-`npm run verify` checks lint, formatting, generated documentation, source coverage, declarations, build recovery, package contents and installed consumers. `npm run verify:all` adds Chromium, Firefox and WebKit checks against the same archive, including the browser bundles and README example.
+`npm run verify` checks lint, formatting, generated documentation, source coverage, declarations, build recovery, package contents and installed consumers. `npm run verify:all` adds Chromium, Firefox and WebKit checks against the same archive, including the browser bundles and README example. Install the pinned browsers before running the full gate.
 
-See the [development guide](https://github.com/fishgoldworks/go-types/blob/master/CONTRIBUTING.md) for exact-runtime selection, browser setup, local installation, build recovery and release procedures. Run `npm run pack:package` to build and retain a local package archive.
+Run `npm run pack:package` to build and retain a local package archive.
 
 The coverage badge measures executable source-line coverage. The documentation badge measures public API reference coverage. Neither badge guarantees correctness for every input.
 
+See the [development guide](https://github.com/fishgoldworks/go-types/blob/master/CONTRIBUTING.md) for browser setup, exact-runtime selection, build recovery, local installation and release verification.
+
 ## Further reading
 
-- [Full API documentation](docs/API.md): signatures, parameters, examples and behavioural contracts.
-- [Changelog](CHANGELOG.md): release changes and migration from version 1.
-- [Development guide](https://github.com/fishgoldworks/go-types/blob/master/CONTRIBUTING.md): contributor setup, verification, builds and release procedures.
-- [Conversion guide](docs/conversions.md): coercion, identity, precision and conditional conversion.
-- [Runtime guide](docs/runtime.md): supported features, native checks and declaration boundaries.
-- [Testing guide](https://github.com/fishgoldworks/go-types/blob/master/docs/project-testing.md): validation strategy and commands.
+- [Full API documentation](docs/API.md) covers signatures, parameters, return values, errors and examples.
+- [Changelog](CHANGELOG.md) records release changes and migration from version 1.
+- [Development guide](https://github.com/fishgoldworks/go-types/blob/master/CONTRIBUTING.md) covers contributor setup, verification and releases.
+- [Conversion guide](docs/conversions.md) explains coercion, identity, precision and conditional conversion.
+- [Runtime guide](docs/runtime.md) describes supported features, native checks and declaration boundaries.
+- [Testing guide](https://github.com/fishgoldworks/go-types/blob/master/docs/project-testing.md) explains the validation strategy and commands.
 
 ## Licence
 

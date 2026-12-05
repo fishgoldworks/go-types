@@ -2,19 +2,17 @@
   "name": "go-types",
   "version": "2.0.0",
   "private": true,
-  "description": "Check JavaScript value types, validate collection contents and convert values.",
+  "description": "Check JavaScript value types, test item types in arrays, sets and maps, and convert values.",
   "license": "MIT",
   "author": {
     "name": "fishgoldworks",
     "url": "https://github.com/fishgoldworks"
   },
   "keywords": [
-    "type-checking",
-    "types",
+    "runtime-type-checking",
+    "collection-type-checking",
+    "type-conversion",
     "primitives",
-    "objects",
-    "conversion",
-    "validation",
     "typescript"
   ],
   "homepage": "https://github.com/fishgoldworks/go-types",

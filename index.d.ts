@@ -54,6 +54,9 @@ type PlainObjectProperties<T> = string extends keyof T
 type UnsupportedConversionObject =
   Function | ((...args: never[]) => unknown) | Date | RegExp | Number | Boolean | String | Symbol | BoxedBigInt;
 
+/** Supplying Key and Value prevents inference of Input. The default excludes the standard callable shape. */
+type NonCallableEntrySource = { readonly apply?: never } | { readonly bind?: never } | { readonly call?: never };
+
 /** Structural input checks cannot prove plainness or property enumerability. */
 type PlainObjectInput<T> = T extends string
   ? never
@@ -992,7 +995,7 @@ declare namespace Types {
    * Getter, proxy and iterator errors propagate without replacement.
    * @see https://github.com/fishgoldworks/go-types/blob/master/docs/API.md#toplainobjectvalue
    */
-  function toPlainObject<Key extends string | symbol, Value, Input = unknown>(
+  function toPlainObject<Key extends string | symbol, Value, Input = NonCallableEntrySource>(
     value: Iterable<readonly [Key, Value]> & Input & (Input extends UnsupportedConversionObject ? never : unknown)
   ): PlainObjectProperties<Record<Key, Value>>;
 

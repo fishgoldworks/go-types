@@ -59,56 +59,68 @@ async function checkReadmeExample(browser, url, packageDirectory) {
     assert.ok(fs.existsSync(path.join(packageDirectory, 'dist', filename)), 'Missing documented browser bundle');
   }
 
-  const example = /```html\r?\n([\s\S]*?)```/.exec(readme);
+  const examples = [...readme.matchAll(/```html\r?\n([\s\S]*?)```/g)].map((match) => match[1]);
+  const example = examples.find((markup) => /<script\s+src=/.test(markup));
 
   assert.ok(example, 'The packaged README must include a script-tag example');
-  const sources = [...example[1].matchAll(/<script\s+src="([^"]+)"\s*><\/script>/g)].map((match) => match[1]);
+  const sources = [...example.matchAll(/<script\s+src="([^"]+)"\s*><\/script>/g)].map((match) => match[1]);
   const scriptUrl = prefix + 'go-types.min.js';
 
   assert.deepEqual(sources, [scriptUrl], 'The example must load the exact candidate version');
-  let assertions = 0;
-  // Execute the documented expressions once, checking their own expected results.
-  const html = example[1].replace(/^(\s*)(.+?);\s*\/\/ => (.+)$/gm, (_, indent, expression, expected) => {
-    assertions++;
+  async function checkExample(markup, assetUrl, asset, exposesGlobal) {
+    let assertions = 0;
+    // Check the expression shown to the reader, including the value passed to console.log.
+    const html = markup.replace(/^(\s*)(.+?);\s*\/\/ => (.+)$/gm, (_, indent, expression, expected) => {
+      assertions++;
+      const value = /^console\.log\((.*)\)$/.exec(expression)?.[1] ?? expression;
 
-    return (
-      indent +
-      'if (!Object.is((' +
-      expression +
-      '), (' +
-      expected +
-      '))) throw new Error(' +
-      JSON.stringify('README browser result: ' + expression) +
-      ');'
-    );
-  });
-
-  assert.ok(assertions > 0, 'The browser example must include checked results');
-  const page = await browser.newPage();
-  const errors = [];
-  let loaded = false;
-
-  try {
-    page.on('pageerror', (error) => errors.push(error.message));
-    await page.route(scriptUrl, (route) => {
-      loaded = true;
-
-      return route.fulfill({
-        path: path.join(packageDirectory, 'dist/go-types.min.js'),
-        contentType: 'text/javascript',
-        headers: { 'Cross-Origin-Resource-Policy': 'cross-origin' }
-      });
+      return (
+        indent +
+        'if (!Object.is((' +
+        value +
+        '), (' +
+        expected +
+        '))) throw new Error(' +
+        JSON.stringify('README browser result: ' + expression) +
+        ');'
+      );
     });
-    await page.goto(url);
-    await page.setContent(html, { waitUntil: 'load' });
-    assert.ok(loaded, 'The README example must request the packaged bundle');
-    assert.deepEqual(errors, [], 'The README browser example must execute successfully');
-    assert.equal(await page.evaluate(() => typeof globalThis.goTypes.isArray), 'function');
 
-    return { assertions, scriptUrl, localCandidate: true };
-  } finally {
-    await page.close();
+    assert.ok(assertions > 0, 'The browser example must include checked results');
+    const page = await browser.newPage();
+    const errors = [];
+    let loaded = false;
+
+    try {
+      page.on('pageerror', (error) => errors.push(error.message));
+      await page.route(assetUrl, (route) => {
+        loaded = true;
+
+        return route.fulfill({
+          path: path.join(packageDirectory, asset),
+          contentType: 'text/javascript',
+          headers: { 'Cross-Origin-Resource-Policy': 'cross-origin' }
+        });
+      });
+      await page.goto(url);
+      await page.setContent(html, { waitUntil: 'load' });
+      assert.ok(loaded, 'The README example must request the packaged bundle');
+      assert.deepEqual(errors, [], 'The README browser example must execute successfully');
+      if (exposesGlobal) assert.equal(await page.evaluate(() => typeof globalThis.goTypes.isArray), 'function');
+
+      return { assertions, scriptUrl: assetUrl, localCandidate: true };
+    } finally {
+      await page.close();
+    }
   }
+
+  const result = await checkExample(example, scriptUrl, 'dist/go-types.min.js', true);
+  const moduleExample = examples.find((markup) => /<script type="module">/.test(markup));
+  if (moduleExample) {
+    const asset = 'dist/go-types.mjs';
+    result.nativeModule = await checkExample(moduleExample, new URL(asset, url + '/').href, asset, false);
+  }
+  return result;
 }
 
 async function checkOptionalHostFailure(browser, url, mode, packageDirectory) {

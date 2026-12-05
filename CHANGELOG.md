@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.0 — Unreleased
+## 2.0.0
 
 This major update removes `isTypeOf` and `isThenable`, renames `isCyclic` to `isCircular` and `isFragment` to `isDocumentFragment`, retains the other 41 root exports from 1.3.1 and adds 31 functions. Read the [migration guide](docs/migration.md) before upgrading.
 

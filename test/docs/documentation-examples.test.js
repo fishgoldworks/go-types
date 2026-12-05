@@ -100,8 +100,11 @@ for (const file of ['README.md', 'docs/API.md', 'docs/conversions.md'])
         }).outputText;
       }
 
-      if (block[1] === 'html')
+      if (block[1] === 'html') {
+        // Native module scripts use the packaged browser bundle in scripts/test-browser.js.
+        if (/<script\b[^>]*\btype=["']module["']/.test(code)) continue;
         code = [...code.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map((match) => match[1]).join('\n');
+      }
       const imports = {},
         values = [];
 
