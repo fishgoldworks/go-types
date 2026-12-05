@@ -105,6 +105,7 @@ for (const file of ['README.md', 'docs/API.md', 'docs/conversions.md'])
         if (/<script\b[^>]*\btype=["']module["']/.test(code)) continue;
         code = [...code.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map((match) => match[1]).join('\n');
       }
+
       const imports = {},
         values = [];
 

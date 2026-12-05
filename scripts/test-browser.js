@@ -116,10 +116,13 @@ async function checkReadmeExample(browser, url, packageDirectory) {
 
   const result = await checkExample(example, scriptUrl, 'dist/go-types.min.js', true);
   const moduleExample = examples.find((markup) => /<script type="module">/.test(markup));
+
   if (moduleExample) {
     const asset = 'dist/go-types.mjs';
+
     result.nativeModule = await checkExample(moduleExample, new URL(asset, url + '/').href, asset, false);
   }
+
   return result;
 }
 
